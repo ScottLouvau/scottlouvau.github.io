@@ -1,0 +1,124 @@
+// What the build and the browser both need to know about the content folder.
+// Follows ../config.yml and the PaperModMe theme. Update both together.
+export const PAGE = 10;
+// mainSections, which also have dated permalinks.
+const SECTIONS = ["code", "finance", "gaming", "life"];
+export const AUTHOR = "Scott Louvau";
+
+// Front matter here is flat, apart from lists of strings.
+export function frontMatter(source) {
+  const match = /^\ufeff?---\r?\n([^]*?)\r?\n---[^\S\n]*(?:\r?\n|$)/.exec(source);
+  const meta = {};
+  if (!match) return { meta, body: source };
+  let key;
+  for (const line of match[1].split(/\r?\n/)) {
+    const field = /^(\w+):\s*(.*)$/.exec(line), item = /^\s*-\s+(.*)$/.exec(line);
+    const value = (field?.[2] ?? item?.[1] ?? "").trim().replace(/^(["'])(.*)\1$/, "$2");
+    if (field) meta[key = field[1]] = value;
+    else if (item && key) (meta[key] ||= []).push(value);
+  }
+  return { meta, body: source.slice(match[0].length) };
+}
+
+export const slug = title => title.toLowerCase().replace(/[^\p{L}\p{N}\s._-]/gu, "")
+  .trim().replace(/[\s-]+/g, "-");
+
+function address(path, meta) {
+  if (meta.url) return meta.url.replace(/\/*$/, "/");
+  const parts = path.replace(/(^|\/)_?index\.md$/, "").replace(/\.md$/, "").split("/");
+  const day = SECTIONS.includes(parts[0]) && /^(\d{4})-(\d\d)-(\d\d)/.exec(meta.date ?? "");
+  return "/" + (day ? [parts[0], ...day.slice(1), slug(meta.title)] : parts).join("/") + "/";
+}
+
+export function post(path, source) {
+  const { meta, body } = frontMatter(source);
+  return {
+    path, body, title: meta.title ?? path, url: address(path, meta),
+    time: meta.date ? Date.parse(/T/.test(meta.date) ? meta.date + "Z" : meta.date) : null,
+    author: meta.author ?? AUTHOR, aliases: meta.aliases ?? [], draft: meta.draft === "true",
+    section: path.includes("/") && !meta.url ? path.split("/")[0] : null,
+    list: /(^|\/)_index\.md$/.test(path),
+  };
+}
+
+// Hugo has buildDrafts off but buildFuture on, so a future date hides nothing.
+export const published = p => !p.draft;
+// Newest first, then by title like Hugo. Undated pages come last.
+export const order = (a, b) => (b.time ?? 0) - (a.time ?? 0) || a.title.localeCompare(b.title, "en") || (a.path < b.path ? -1 : 1);
+
+// Straight quotes, dots and dashes, like Goldmark's typographer. Share `state`
+// between the text nodes of a block so quotes can span inline elements.
+export function smart(text, state = {}) {
+  const before = state.last ?? " ";
+  if (text) state.last = text.at(-1);
+  return text.replace(/\.\.\.|---|--|["']/g, (mark, i) => {
+    if (mark === "...") return "…";
+    if (mark === "---") return "—";
+    if (mark === "--") return "–";
+    let open = /[\s([{<“‘—–/-]/.test(i ? text[i - 1] : before);
+    if (mark === '"' && state.quoted && /^(\s|$)/.test(text.slice(i + 1))) open = false; // As in "1: +-+-".
+    if (mark === "'") return open ? "‘" : "’";
+    if (!open && !state.quoted) return mark; // An inch mark.
+    state.quoted = open;
+    return open ? "“" : "”";
+  });
+}
+
+// Markdown to plain text, near enough for a summary. Code has other <words>.
+const HTML = /^<\/?(a|audio|b|br|code|div|em|i|img|p|source|span|strong|style|table|tbody|td|th|thead|tr|video)\b/;
+const plain = text => text.replace(/<\/?[a-z][a-z0-9]*(\s[^>]*)?\/?>/g, tag => HTML.test(tag) ? "" : tag).replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+  .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").replace(/(^|[\s(_])\*(?=\S)([^*]*[^\s*])\*/g, "$1$2")
+  .replace(/(^|[\s(])_(?=\S)([^_]*[^\s_])_(?!\w)/g, "$1$2").replace(/\s+/g, " ").trim();
+export function summary(body) {
+  for (const block of refs(body).split(/\r?\n\s*\r?\n/)) {
+    if (/^\s*([#|>]|```|[-*+] |\d+\. )/.test(block)) continue;
+    // The theme counts words in the HTML, where each link tag adds one.
+    const words = plain(block.replace(/(^|[^!])\[(?=[^\]]*\]\()/g, "$1[\u0001 ")).split(" ");
+    const text = words.slice(0, 60).join(" ").replace(/\u0001 ?/g, "");
+    if (text) return smart(words.length > 60 ? text + "..." : text);
+  }
+  return "";
+}
+// Hugo counts words in the rendered text, so skip Markdown punctuation.
+export const minutes = body => Math.floor(((plain(body).match(/\S+/g) ?? [])
+  .filter(w => !/^([|:-]+|#+|\d+\.|[-*+])$/.test(w)).length + 212) / 213);
+
+// Hugo's ref shortcodes name content files. Keep those as ref: links until
+// every post has arrived, then look them up without regard to case.
+export const refs = body => body.replace(/\{\{[<%]\s*(?:rel)?ref\s+"([^"]*)"\s*[>%]\}\}/g, "ref:$1");
+export function resolve(posts, ref) {
+  const [name, anchor] = ref.replace(/^ref:/, "").split("#");
+  const key = p => p.toLowerCase().replace(/^\//, "").replace(/(\/_?index)?(\.md)?\/?$/, "");
+  const target = posts.find(p => key(p.path) === key(name));
+  return target && target.url + (anchor ? "#" + anchor : "");
+}
+
+// One file: each post's path, a newline, its source and a NUL.
+export const join = files => files.map(f => `${f.path}\n${f.source}\0`).join("");
+export function parse(record) {
+  const i = record.indexOf("\n");
+  return post(record.slice(0, i), record.slice(i + 1));
+}
+
+const main = p => SECTIONS.includes(p.section) && !p.list;
+export function route(posts, pathname) {
+  const path = pathname.replace(/\/*$/, "/");
+  const [, base, page] = /^(.*\/)page\/(\d+)\/$/.exec(path) ?? [null, path, "1"];
+  const section = /^\/([^/]+)\/$/.exec(base)?.[1];
+  const index = posts.find(p => p.list && p.url === base);
+  const list = base === "/" ? posts.filter(main)
+    : posts.filter(p => p.section === section && !p.list);
+  if (base === "/" || list.length) {
+    const start = (page - 1) * PAGE;
+    if (+page === 1 || (page > 0 && start < list.length)) {
+      return { type: "list", base, page: +page, items: list.slice(start, start + PAGE), more: list.length > start + PAGE,
+        title: base === "/" ? null : index?.title ?? section[0].toUpperCase() + section.slice(1) };
+    }
+  }
+  const match = posts.find(p => !p.list && (p.url === path || p.aliases.some(a => a === path)));
+  return match ? { type: "post", post: match } : null;
+}
+export function neighbors(posts, p) {
+  const list = posts.filter(main), i = list.indexOf(p);
+  return i < 0 ? {} : { older: list[i + 1], newer: list[i - 1] };
+}

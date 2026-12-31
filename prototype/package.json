@@ -1,0 +1,22 @@
+{
+  "name": "blog-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs ../content dist",
+    "serve": "node serve.mjs dist",
+    "check": "node browser-check.mjs ../content dist",
+    "compare": "node compare.mjs ../content ../public",
+    "compare:posts": "node compare-posts.mjs ../content ../public",
+    "bench": "node bench.mjs ../content",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "marked": "^18.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "playwright": "^1.63.0"
+  }
+}
