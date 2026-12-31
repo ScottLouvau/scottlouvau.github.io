@@ -46,24 +46,6 @@ export const published = p => !p.draft;
 // Newest first, then by title like Hugo. Undated pages come last.
 export const order = (a, b) => (b.time ?? 0) - (a.time ?? 0) || a.title.localeCompare(b.title, "en") || (a.path < b.path ? -1 : 1);
 
-// Straight quotes, dots and dashes, like Goldmark's typographer. Share `state`
-// between the text nodes of a block so quotes can span inline elements.
-export function smart(text, state = {}) {
-  const before = state.last ?? " ";
-  if (text) state.last = text.at(-1);
-  return text.replace(/\.\.\.|---|--|["']/g, (mark, i) => {
-    if (mark === "...") return "…";
-    if (mark === "---") return "—";
-    if (mark === "--") return "–";
-    let open = /[\s([{<“‘—–/-]/.test(i ? text[i - 1] : before);
-    if (mark === '"' && state.quoted && /^(\s|$)/.test(text.slice(i + 1))) open = false; // As in "1: +-+-".
-    if (mark === "'") return open ? "‘" : "’";
-    if (!open && !state.quoted) return mark; // An inch mark.
-    state.quoted = open;
-    return open ? "“" : "”";
-  });
-}
-
 // Markdown to plain text, near enough for a summary. Code has other <words>.
 const HTML = /^<\/?(a|audio|b|br|code|div|em|i|img|p|source|span|strong|style|table|tbody|td|th|thead|tr|video)\b/;
 const plain = text => text.replace(/<\/?[a-z][a-z0-9]*(\s[^>]*)?\/?>/g, tag => HTML.test(tag) ? "" : tag).replace(/!\[[^\]]*\]\([^)]*\)/g, "")
@@ -75,7 +57,7 @@ export function summary(body) {
     // The theme counts words in the HTML, where each link tag adds one.
     const words = plain(block.replace(/(^|[^!])\[(?=[^\]]*\]\()/g, "$1[\u0001 ")).split(" ");
     const text = words.slice(0, 60).join(" ").replace(/\u0001 ?/g, "");
-    if (text) return smart(words.length > 60 ? text + "..." : text);
+    if (text) return words.length > 60 ? text + "..." : text;
   }
   return "";
 }
@@ -83,21 +65,16 @@ export function summary(body) {
 export const minutes = body => Math.floor(((plain(body).match(/\S+/g) ?? [])
   .filter(w => !/^([|:-]+|#+|\d+\.|[-*+])$/.test(w)).length + 212) / 213);
 
-// Hugo's ref shortcodes name content files. Keep those as ref: links until
-// every post has arrived, then look them up without regard to case.
-export const refs = body => body.replace(/\{\{[<%]\s*(?:rel)?ref\s+"([^"]*)"\s*[>%]\}\}/g, "ref:$1");
-export function resolve(posts, ref) {
-  const [name, anchor] = ref.replace(/^ref:/, "").split("#");
-  const key = p => p.toLowerCase().replace(/^\//, "").replace(/(\/_?index)?(\.md)?\/?$/, "");
-  const target = posts.find(p => key(p.path) === key(name));
-  return target && target.url + (anchor ? "#" + anchor : "");
-}
-
-// One file: each post's path, a newline, its source and a NUL.
-export const join = files => files.map(f => `${f.path}\n${f.source}\0`).join("");
-export function parse(record) {
-  const i = record.indexOf("\n");
-  return post(record.slice(0, i), record.slice(i + 1));
+// Hugo's ref shortcodes name content files. Turn them into ref: addresses,
+// which the renderer looks up along with [[links]].
+export const refs = body => body.replace(/\{\{[<%]\s*(?:rel)?ref\s+"([^"]*)"\s*[>%]\}\}/g, (_, name) => `ref:${encodeURI(name)}`);
+// As in Obsidian, a name can be a path, the end of one, or a title. Case does
+// not matter, and a post in a folder goes by the folder's name.
+export function find(posts, name) {
+  const key = p => p.trim().toLowerCase().replace(/^(\.{0,2}\/)+/, "").replace(/(^|\/)_?index(\.md)?$/, "").replace(/\.md$|\/$/, "");
+  const wanted = key(name);
+  return posts.find(p => key(p.path) === wanted) ?? posts.find(p => key(p.path).endsWith("/" + wanted)) ??
+    posts.find(p => p.title.toLowerCase() === wanted);
 }
 
 const main = p => SECTIONS.includes(p.section) && !p.list;

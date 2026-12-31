@@ -9,7 +9,7 @@ const [content, hugo] = process.argv.slice(2), posts = load(content);
 const read = file => fs.readFileSync(path.join(hugo, file), "utf8");
 const text = html => html.replace(/<[^>]*>/g, "").replace(/&#(x?)([0-9a-f]+);/gi, (_, x, n) => String.fromCodePoint(parseInt(n, x ? 16 : 10)))
   .replace(/&(\w+);/g, (m, n) => ({ amp: "&", lt: "<", gt: ">", quot: '"', nbsp: "\u00a0", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", hellip: "…", ndash: "–", mdash: "—" })[n] ?? m)
-  .replace(/\s+/g, " ").trim();
+  .replace(/\s+/g, " ").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...").replace(/–/g, "--").replace(/—/g, "---").trim();
 let checked = 0, different = 0;
 const check = (what, ours, theirs) => {
   checked++;
@@ -29,9 +29,9 @@ for (let page = 1; ; page++) {
   entries.slice(0, items.length).forEach((html, i) => {
     const p = items[i];
     check(`${p.path} address`, p.url, decodeURIComponent(/href="?(?:https?:\/\/[^/]+)?([^"\s>]+)/.exec(html)[1]));
-    check(`${p.path} title`, p.title, text(/<h2>[^]*?<\/h2>/.exec(html)[0]));
+    check(`${p.path} title`, text(p.title), text(/<h2>[^]*?<\/h2>/.exec(html)[0]));
     check(`${p.path} minutes`, minutes(p.body), +/(\d+) min/.exec(text(html))[1]);
-    check(`${p.path} summary`, summary(p.body).replace(/…$/, "..."), text(/<p>[^]*$/.exec(html)[0]));
+    check(`${p.path} summary`, text(summary(p.body).replace(/&/g, "&amp;").replace(/</g, "&lt;")), text(/<p>[^]*$/.exec(html)[0]));
   });
 }
 console.log(`${different} of ${checked} checks differ`);

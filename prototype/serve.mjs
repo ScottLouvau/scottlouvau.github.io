@@ -6,7 +6,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 
 const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", png: "image/png", jpg: "image/jpeg",
-  webp: "image/webp", mp3: "audio/mpeg", mp4: "video/mp4", pdf: "application/pdf", zip: "application/zip", wasm: "application/wasm" };
+  webp: "image/webp", mp3: "audio/mpeg", mp4: "video/mp4", pdf: "application/pdf", zip: "application/zip" };
 export function serve(folder, port = 3966) {
   const root = path.resolve(folder);
   const server = http.createServer((request, response) => {
@@ -19,8 +19,8 @@ export function serve(folder, port = 3966) {
     const ext = path.extname(file).slice(1);
     let body = fs.readFileSync(file);
     const headers = { "Content-Type": TYPES[ext] ?? "application/octet-stream",
-      "Cache-Control": /\.[0-9a-f]{10}\./.test(file) ? "public, max-age=31536000, immutable" : "no-cache" };
-    if (/^(html|js|css|wasm)$/.test(ext) && /\bbr\b/.test(request.headers["accept-encoding"])) {
+      "Cache-Control": "no-cache" };
+    if (/^(html|js|css)$/.test(ext) && /\bbr\b/.test(request.headers["accept-encoding"])) {
       body = zlib.brotliCompressSync(body);
       headers["Content-Encoding"] = "br";
     }

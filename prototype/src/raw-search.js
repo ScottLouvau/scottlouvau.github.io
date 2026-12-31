@@ -1,5 +1,5 @@
-// Copied from subtitle-service/web/raw-search.js in the subtitle-search repo.
-"use strict";
+// Copied from subtitle-service/web/raw-search.js in the subtitle-search repo,
+// with exports for a module. Fix the ranking there and copy it again.
 
 const minPrefixBytes = 4;
 const maxSpanWords = 16;
@@ -220,7 +220,4 @@ function scoreStart(hits, start, plan) {
   return {last: chosen.at(-1).hit, score, perfect: false};
 }
 
-// The service concatenates this classic script with ranking.js.
-if (typeof module !== "undefined") {
-  module.exports = {frequencyGroups, prepareQuery, scanHits, scoreStart, maxSpanWords, completions, fold};
-}
+export { frequencyGroups, prepareQuery, scanHits, scoreStart, maxSpanWords };

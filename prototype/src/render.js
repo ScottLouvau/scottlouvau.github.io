@@ -1,7 +1,7 @@
 // Markdown to DOM, and highlights on top of the result.
-import { marked } from "marked";
-import raw from "../vendor/raw-search.cjs";
-import { refs, resolve, smart } from "./site.js";
+import { markdown as html } from "./markdown.js";
+import { scanHits } from "./raw-search.js";
+import { find, refs } from "./site.js";
 import { passages } from "./search.js";
 
 const BLOCK = "p,li,h1,h2,h3,h4,h5,h6,td,th,pre,blockquote,div,dt,dd,figcaption";
@@ -11,50 +11,10 @@ function* textNodes(root) {
   while (walker.nextNode()) yield walker.currentNode;
 }
 
-// The content is the site's own, so raw HTML passes through as it does in Hugo.
 export function markdown(source, posts) {
   const template = document.createElement("template");
-  template.innerHTML = marked.parse(refs(source), { gfm: true });
-  const root = template.content;
-  let block, state;
-  for (const node of textNodes(root)) {
-    if (node.parentElement?.closest("code,pre,style,script")) continue;
-    const own = node.parentElement?.closest(BLOCK) ?? null;
-    if (own !== block || !state) { block = own; state = {}; }
-    node.data = smart(node.data, state);
-  }
-  const used = new Map();
-  for (const h of root.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
-    // Goldmark drops punctuation but keeps each space as a hyphen.
-    const id = h.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-") || "heading";
-    const n = used.get(id) ?? 0;
-    used.set(id, n + 1);
-    h.id ||= n ? `${id}-${n}` : id;
-  }
-  for (const table of root.querySelectorAll("table")) {
-    const box = document.createElement("div");
-    box.className = "scroll";
-    table.replaceWith(box);
-    box.append(table);
-  }
-  for (const img of root.querySelectorAll("img")) {
-    img.loading = "lazy";
-    if (img.alt) img.alt = smart(img.alt);
-  }
-  // Hugo gives bare www. links https.
-  for (const a of root.querySelectorAll('a[href^="http://www."]')) {
-    if (a.getAttribute("href") === "http://" + a.textContent) a.href = "https://" + a.textContent;
-  }
-  link(root, posts);
-  return root;
-}
-// Links to posts that have not arrived yet stay inert until the next call.
-export function link(root, posts) {
-  for (const a of root.querySelectorAll('a[href^="ref:"], a[data-ref]')) {
-    const ref = a.dataset.ref ?? decodeURI(a.getAttribute("href")), url = resolve(posts, ref);
-    if (url) { a.href = url; delete a.dataset.ref; }
-    else { a.dataset.ref = ref; a.removeAttribute("href"); }
-  }
+  template.innerHTML = html(refs(source), name => find(posts, name));
+  return template.content;
 }
 
 // Text with a newline between blocks, so words cannot join across them.
@@ -75,7 +35,7 @@ function flatten(root) {
 // Wrap every matching word, splitting where formatting changes inside one.
 export function highlight(root, plan) {
   const { nodes, text } = flatten(root), spans = [], marks = [];
-  raw.scanHits([text], plan, ({ start, end }) => {
+  scanHits([text], plan, ({ start, end }) => {
     const last = spans.at(-1);
     if (last && /^[ -]?$/.test(text.slice(last.end, start))) last.end = end;
     else spans.push({ start, end });

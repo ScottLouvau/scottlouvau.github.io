@@ -32,7 +32,6 @@ h2 { font-size: 27px; } h3 { font-size: 22px; } h4 { font-size: 19px; }
 .entry > h2 a { color: var(--text); text-decoration: none; }
 .entry > p:last-child { margin: 4px 0 0; color: var(--quiet); }
 .weak { opacity: .65; }
-button { padding: 0; font: inherit; color: var(--link); background: none; border: 0; text-decoration: underline; cursor: pointer; }
 .post > .meta { margin-bottom: 20px; }
 .post p, .post ul, .post ol { margin: 0 0 1.1em; }
 img, video { max-width: 100%; height: auto; }
@@ -41,8 +40,7 @@ code { font: .86em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
 pre { margin: 0 0 1.2em; padding: 12px 14px; overflow-x: auto; background: var(--code); border-radius: 6px; line-height: 1.5; }
 pre code { padding: 0; background: none; }
 blockquote { margin: 0 0 1.1em; padding-left: 16px; border-left: 3px solid var(--line); color: var(--quiet); }
-.scroll { overflow-x: auto; margin: 0 0 1.4em; }
-table { border-collapse: collapse; font-size: 15px; }
+table { display: block; width: fit-content; max-width: 100%; overflow-x: auto; margin: 0 0 1.4em; border-collapse: collapse; font-size: 15px; }
 th, td { padding: 6px 14px; border: 1px solid var(--line); text-align: left; }
 th { background: var(--code); }
 .pager { display: flex; justify-content: space-between; gap: 24px; margin-top: 32px; }

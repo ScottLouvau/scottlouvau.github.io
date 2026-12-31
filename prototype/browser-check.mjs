@@ -25,14 +25,13 @@ try {
     await page.evaluate(url => { history.pushState(null, "", url); dispatchEvent(new PopStateEvent("popstate")); }, p.url);
     const found = await page.evaluate(() => ({
       title: document.querySelector("h1").textContent,
-      refs: [...document.querySelectorAll("a[data-ref]")].map(a => a.dataset.ref),
       anchors: [...document.querySelectorAll("main a[href^='#']")].map(a => a.hash)
         .filter(h => !document.getElementById(decodeURIComponent(h.slice(1)))),
       links: [...document.querySelectorAll("main a[href], main img, main source")].map(e => e.href || e.src)
         .filter(u => u.startsWith(location.origin)).map(u => new URL(u).pathname),
     }));
     assert.equal(found.title, p.title);
-    assert.deepEqual([found.refs, found.anchors], [[], []], p.path);
+    assert.deepEqual(found.anchors, [], p.path);
     for (const url of found.links) {
       if (!route(posts, url) && !fs.existsSync(path.join(built, decodeURIComponent(url)))) missing.add(`${p.path}: ${url}`);
     }
@@ -50,10 +49,7 @@ try {
   await page.keyboard.press("/");
   await page.keyboard.type("steam deck");
   assert.ok(page.url().endsWith("/?q=steam%20deck"));
-  const titles = () => page.locator(".entry > h2").allTextContents(), regex = await titles();
-  assert.ok(regex.length);
-  await page.getByRole("button", { name: "regex" }).click();
-  assert.deepEqual(await titles(), regex);
+  assert.ok(await page.locator(".entry > h2").count());
   await page.locator(".jump").first().click();
   await page.waitForTimeout(100);
   assert.ok(await page.evaluate(() => { const r = document.querySelector(".found").getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }));

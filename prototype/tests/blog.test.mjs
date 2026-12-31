@@ -3,12 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import raw from "../vendor/raw-search.cjs";
-import { build, load } from "../build.mjs";
-import { frontMatter, join, minutes, neighbors, order, parse, post, resolve, route, slug, smart, summary } from "../src/site.js";
-import { regex, search } from "../src/search.js";
-import { create } from "../src/simd.js";
-import { encode, records } from "../src/solid.js";
+import { build, load, zip } from "../build.mjs";
+import { headingId, markdown } from "../src/markdown.js";
+import { find, frontMatter, minutes, neighbors, order, post, refs, route, slug, summary } from "../src/site.js";
+import { unzip } from "../src/zip.js";
 
 const page = (title, extra = "", body = "Text.\n") => `---\ntitle: "${title}"\n${extra}---\n\n${body}`;
 
@@ -37,14 +35,6 @@ test("front matter", () => {
   assert.deepEqual(frontMatter("No header"), { meta: {}, body: "No header" });
 });
 
-test("typography", () => {
-  assert.equal(smart(`"It's" 'so'... a -- b (“x”) rock 'n' roll`), "“It’s” ‘so’… a – b (“x”) rock ‘n’ roll");
-  assert.equal(smart('an 11" iPad and "quotes"'), 'an 11" iPad and “quotes”');
-  assert.equal(smart('see "1: +-+-" as output, "a-"'), "see “1: +-+-” as output, “a-”");
-  const state = {};
-  assert.equal(smart('"', state) + smart("bold", state) + smart('"', state), "“bold”");
-});
-
 test("routes, neighbors and refs", () => {
   const posts = [...Array.from({ length: 12 }, (_, i) => post(`code/p${i}/index.md`, page(`P${i}`, `date: 2021-01-${10 + i}\n`))),
     post("about.md", page("About")), post("van/_index.md", page("The Van")), post("van/a/index.md", page("A", 'aliases:\n- "/old/"\n'))].sort(order);
@@ -57,13 +47,13 @@ test("routes, neighbors and refs", () => {
   assert.equal(route(posts, "/files/x.zip"), null);
   const p5 = posts.find(p => p.title === "P5");
   assert.deepEqual([neighbors(posts, p5).older.title, neighbors(posts, p5).newer.title], ["P4", "P6"]);
-  assert.equal(resolve(posts, "ref:Code/P5"), p5.url);
-  assert.equal(resolve(posts, "ref:van/a/index.md#b"), "/van/a/#b");
-  assert.equal(resolve(posts, "ref:none"), undefined);
+  for (const name of ["Code/P5", "p5", "code/p5/index.md", "../p5/index"]) assert.equal(find(posts, name), p5, name);
+  assert.equal(find(posts, "The Van").url, "/van/");
+  assert.equal(find(posts, "none"), undefined);
 });
 
 test("summaries and reading time", () => {
-  assert.equal(summary('## H\n\n| a |\n\n![x](y)\n\nSee [the "code"]({{< ref "a" >}}) **now**.\n\nMore'), "See the “code” now.");
+  assert.equal(summary('## H\n\n| a |\n\n![x](y)\n\nSee [the "code"]({{< ref "a" >}}) **now**.\n\nMore'), 'See the "code" now.');
   assert.equal(summary("*An _odd_ note*, 2 * 3 * 4"), "An odd note, 2 * 3 * 4");
   const long = "[a](b) " + "word ".repeat(70);
   assert.equal(summary(long).split(" ").length, 59);
@@ -75,7 +65,7 @@ test("drafts and their files stay out of the build", async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "blog-"));
   t.after(() => fs.rmSync(root, { recursive: true }));
   const add = (name, text) => { const f = path.join(root, "content", name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
-  add("code/a/index.md", page("Public", "date: 2021-01-01\n", "Hello é🦀\n"));
+  add("code/a/index.md", page("Public", "date: 2021-01-01\n", "Hello é🦀 ![[a.png]] [b](b.zip)\n"));
   add("code/a/img/a.png", "image");
   add("code/b/index.md", page("Secret", "date: 2021-01-02\ndraft: true\n", "hidden words"));
   add("code/b/img/b.png", "secret image");
@@ -86,30 +76,52 @@ test("drafts and their files stay out of the build", async t => {
   assert.deepEqual([report.pages, report.copied], [3, 2]);
   const files = fs.readdirSync(out, { recursive: true });
   assert.ok(files.includes("code/2021/01/01/public/img/a.png") && !files.some(f => /secret|b\.png/i.test(f)));
-  const blog = fs.readFileSync(path.join(out, files.find(f => f.endsWith(".ctx"))));
-  assert.deepEqual([...records(blog)].map(r => parse(r).title), ["Later", "Public", "Code"]);
+  const blog = await unzip(new Uint8Array(fs.readFileSync(path.join(out, "blog.zip"))).buffer);
+  assert.deepEqual(blog.map(f => post(f.name, f.source).title), ["Later", "Public", "Code"]);
+  assert.match(blog[1].source, /!\[\[img\/a.png\]\]/);
+  assert.deepEqual(report.missing, ["code/a/index.md: b.zip"]);
   assert.equal(load(path.join(root, "content")).length, 3);
+  add("code/d/index.md", page("Broken", "", "[[Secret]]"));
+  await assert.rejects(build(path.join(root, "content"), out), /code\/d\/index.md links to Secret/);
 });
 
-test("solid stream", () => {
-  for (const files of [[], [{ path: "a", source: "" }], [{ path: "é", source: "x\ny🦀".repeat(3000) }, { path: "b", source: "\ufeffz" }]]) {
-    assert.deepEqual([...records(encode(Buffer.from(join(files))))], files.map(f => `${f.path}\n${f.source}`));
-  }
+test("ZIP files", async () => {
+  const files = [{ path: "a.md", source: "" }, { path: "é/b.md", source: "x\ny🦀".repeat(3000) }, { path: "c.md", source: "\r\nz" }];
+  const read = async (data, keep) => (await unzip(new Uint8Array(data).buffer, keep)).map(f => ({ path: f.name, source: f.source }));
+  assert.deepEqual(await read(zip(files)), files);
+  assert.deepEqual(await read(zip([])), []);
+  assert.deepEqual(await read(zip(files), name => name === "c.md"), [files[2]]);
+  await assert.rejects(read(Buffer.from("not a zip, but long enough to look at")), /not a ZIP/);
 });
 
-test("SIMD and regex engines agree on random text", () => {
-  const module = new WebAssembly.Module(fs.readFileSync(new URL("../src/scan.wasm", import.meta.url)));
-  let seed = 7;
-  const random = n => (seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 >>> 0) % n;
-  const pieces = ["in", "In", "winter", "wint", "WINTERS", "i", "é", "éin", "iné", "café", "cafés", "🦀", "42", "2026", "20261221", "_", "-", " ", " ", " ", "\n", ".", "’", "@", "[", "`", "{", "/", ":", "\0"];
-  const text = n => Array.from({ length: random(n) }, () => pieces[random(pieces.length)]).join("");
-  for (let round = 0; round < 60; round++) {
-    const posts = Array.from({ length: 1 + random(6) }, (_, i) => ({ path: String(i), title: text(6), body: text(200) }));
-    const stats = raw.frequencyGroups(posts.flatMap(p => [p.title, p.body])), simd = create(module, posts);
-    for (let i = 0; i < 40; i++) {
-      const query = Array.from({ length: 1 + random(10) }, () => pieces[random(15)]).join(" ");
-      const [a, b] = [regex, simd].map(e => search(posts, query, stats, e).hits);
-      assert.deepEqual(a, b, query);
-    }
-  }
+test("Markdown", () => {
+  const cases = {
+    "a **b _c_** `d*` ~~e~~\nf  \ng": "<p>a <strong>b <em>c</em></strong> <code>d*</code> <del>e</del>\nf<br>\ng</p>",
+    "2 * 3 * 4, snake_case_name, \\*x\\*, AT&T &amp; 1 < 2": "<p>2 * 3 * 4, snake_case_name, *x*, AT&amp;T &amp; 1 &lt; 2</p>",
+    "a Span<byte> and <b>c</b>": "<p>a Span&lt;byte&gt; and <b>c</b></p>",
+    "- a\n  - b\n- [x] c": '<ul>\n<li>a\n<ul>\n<li>b</li>\n</ul></li>\n<li><input type="checkbox" disabled checked> c</li>\n</ul>',
+    "3. a\n\n4. b": '<ol start="3">\n<li><p>a</p></li>\n<li><p>b</p></li>\n</ol>',
+    "| a | b |\n| - | -: |\n| `x` | y \\| z |": '<table>\n<thead>\n<tr><th>a</th><th style="text-align: right">b</th></tr>\n</thead>\n<tbody>\n<tr><td><code>x</code></td><td style="text-align: right">y | z</td></tr>\n</tbody>\n</table>',
+    "```js\n<a> *b*\n```\n\n---": '<pre><code class="language-js">&lt;a&gt; *b*\n</code></pre>\n<hr>',
+    "# A, b!\n# A b": '<h1 id="a-b">A, b!</h1>\n<h1 id="a-b-1">A b</h1>',
+    '[a *b*](c(d).html "e") ![f](g h.png)': '<p><a href="c(d).html" title="e">a <em>b</em></a> ![f](g h.png)</p>',
+    "see www.a.com/x_y_z, (https://b.org/c).": '<p>see <a href="https://www.a.com/x_y_z">www.a.com/x_y_z</a>, (<a href="https://b.org/c">https://b.org/c</a>).</p>',
+    '<div class="x">\n*a*\n</div>\n\n*b*': '<div class="x">\n*a*\n</div>\n<p><em>b</em></p>',
+  };
+  for (const [source, html] of Object.entries(cases)) assert.equal(markdown(source), html);
+  assert.equal(headingId(" What's `h.265`? "), "whats-h265");
+});
+
+test("Obsidian links and embeds", () => {
+  const note = name => name === "My Note" || name === "my-note.md" ? { url: "/my-note/", title: "My Note" } : undefined;
+  const html = source => markdown(source, note).replace(/^<p>|<\/p>$|( loading="lazy")/g, "");
+  assert.equal(html("[[My Note]]"), '<a href="/my-note/">My Note</a>');
+  assert.equal(html("[[My Note#Some Part|here & there]]"), '<a href="/my-note/#some-part">here &amp; there</a>');
+  assert.equal(html("[[#Some Part]] [[My Note#^a1b2c3]]"), '<a href="#some-part">Some Part</a> <a href="/my-note/">My Note</a>');
+  assert.equal(html("[x](my-note.md#b) [y]({{< ref \"My Note\" >}})".replace(/.*/, refs)), '<a href="/my-note/#b">x</a> <a href="/my-note/">y</a>');
+  assert.equal(html("[[Nowhere]] [[#]] `[[My Note]]`"), "Nowhere # <code>[[My Note]]</code>");
+  assert.equal(html("![[img/a b.png|300x200]]"), '<img src="img/a%20b.png" alt="" width="300" height="200">');
+  assert.equal(html("![[a.png]] ![A cat|300](a.png)"), '<img src="a.png" alt="a"> <img src="a.png" alt="A cat" width="300">');
+  assert.equal(html("![[clip.mp4]]"), '<video src="clip.mp4" controls></video>');
+  assert.match(html("| a |\n| - |\n| [[My Note\\|b]] |"), /<td><a href="\/my-note\/">b<\/a><\/td>/);
 });

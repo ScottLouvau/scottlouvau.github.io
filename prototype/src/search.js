@@ -1,7 +1,6 @@
 // Rank posts by scanning their Markdown. Scoring is shared with the Obsidian
 // plugin in subtitle-search and follows its worker, raw-worker.js.
-import raw from "../vendor/raw-search.cjs";
-const { prepareQuery, scanHits, scoreStart, maxSpanWords } = raw;
+import { prepareQuery, scanHits, scoreStart, maxSpanWords } from "./raw-search.js";
 export const RESULTS = 30, PASSAGES = 3;
 
 // Collects hits in text order, keeping the strongest disjoint passages.
@@ -38,21 +37,12 @@ export function passages(text, plan, capacity = PASSAGES) {
   return found.finish();
 }
 
-export const regex = {
-  name: "regex",
-  // Best title and body passages by post, in the order given.
-  *scan(posts, plan) {
-    for (const p of posts) yield [passages(p.title, plan, 1), passages(p.body, plan)];
-  },
-};
-
 // Posts are newest first, which also settles ties.
-export function search(posts, query, stats, engine = regex) {
+export function search(posts, query, stats) {
   const started = performance.now(), plan = prepareQuery(query, stats), hits = [];
   if (plan.terms.length) {
-    let i = 0;
-    for (const [title, body] of engine.scan(posts, plan)) {
-      const post = posts[i++];
+    for (const post of posts) {
+      const title = passages(post.title, plan, 1), body = passages(post.body, plan);
       if (!title.length && !body.length) continue;
       hits.push({ post, body, score: (title[0]?.score ?? 0) * 1.1 + (body[0]?.score ?? 0) });
     }
