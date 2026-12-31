@@ -66,7 +66,7 @@ I measured just File.ReadLines (~250 ms) and File.ReadAllBytes (~50 ms). This sh
 
 My next implementation, Span, reads the file in blocks but maintains the UTF-16 conversion. I use Spans to avoid a string per line, and fortunately there's a DateTimeOffset.ParseExact overload for that. It runs in **310 ms**.
 
-Next, let's try reading as bytes. I didn't see a DateTime parsing option for Span<byte>, so at this point I have to parse the numbers in the DateTime separately and construct it. Utf8Parser does provide a built-in parse. This gets down to **300 ms**, which is a smaller gain than I would've expected. It shows that the .NET UTF-8 to UTF-16 conversion is very fast.
+Next, let's try reading as bytes. I didn't see a DateTime parsing option for Span\<byte\>, so at this point I have to parse the numbers in the DateTime separately and construct it. Utf8Parser does provide a built-in parse. This gets down to **300 ms**, which is a smaller gain than I would've expected. It shows that the .NET UTF-8 to UTF-16 conversion is very fast.
 
 Next, let's split at known length rather than newlines. This should get the I/O part to be as fast as my ReadAllBytes experiment. Taking out the newline searches gets the runtime to **250 ms**.
 
@@ -84,7 +84,7 @@ My first concern, though, is that Rust is reading the whole file at once, which 
 
 I measured the DateTime parsing alone by parsing a constant 10M times, and it took **750 ms**. That means replacing the default parsing is the next step.
 
-I next created my own parsing function, using str.parse<type>. This version is down to **410 ms**, a drastic improvement. I tried to create an iterator version to factor the code, but it's slower at 450 ms despite being the same code on both sides of the factoring boundary.
+I next created my own parsing function, using str.parse\<type\>. This version is down to **410 ms**, a drastic improvement. I tried to create an iterator version to factor the code, but it's slower at 450 ms despite being the same code on both sides of the factoring boundary.
 
 Next, I switch to reading as bytes and using a custom number parsing function, as I did in C#. This version runs in **300 ms**, another significant improvement.
 

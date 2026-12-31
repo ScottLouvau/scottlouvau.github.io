@@ -17,19 +17,19 @@ easy to understand.
 
 ## State
 
-Steps 1 to 3 of the [plan](#plan) are partly done: the reference build, the
-removals, ZIP and the new Markdown renderer. The site is still built in the
-browser from an empty shell. Static pages are next.
+Steps 1 to 5 of the [plan](#plan) are done, and most of 6. What is left is
+deployment. The first prototype is in commit d1a6353.
 
 Verified on 2026-12-30, against a Hugo 0.155 build made that evening:
 
 - `npm run compare`: no differences in 263 checks of addresses, order, titles,
   reading times and summaries.
-- `npm run compare:posts`: 51 of 55 pages match exactly, ignoring quote style.
-  The 11 differences left are deliberate or invisible. We show `Span<byte>` where
-  Hugo loses the tag, do not link `wg-quick@wg0.service` as an email address, and
-  leave out an empty tbody.
-- `npm run check` passed in Chromium for all 57 pages.
+- `npm run compare:posts`: 51 of 55 pages match exactly, ignoring quote style. 9 of
+  the 11 differences are `Span<byte>` and similar in two posts, escaped in content/
+  after the reference was made. The others are an email address we do not link and
+  an empty tbody.
+- `npm run check`: all 69 static pages are identical to the ones the browser draws.
+  Search, history, themes, no JavaScript and 404 also passed in Chromium.
 - `markdown.js` passes 509 of the 652 CommonMark examples, including all 132 for
   emphasis. Most of the rest use reference links or odd HTML. Random input of up
   to 40 pieces took at most 5 ms.
@@ -50,14 +50,15 @@ on a Mac's case-insensitive disk.
 - Same-day posts sort by title. Summaries come from the theme's
   `fancySummary.html`, which counts words in the HTML, so each link adds one.
 - `ref` paths ignore case. One post refers to `Win95-on-DOSBox`.
-- ../static holds things this build does not copy: /LICENSE.txt, the About photo,
+- ../static is copied as it is: /LICENSE.txt, the About photo,
   favicons, and separate apps under /KR, /math, /wordle-analyze and /image. The
   client leaves links to those alone.
 - One draft exists, gaming/2021/2022-01-01-kingdom-rush. It is already readable
   in the public repo but is not on the site.
-- Two links have no file, here and apparently on the live site:
-  `files/photo-optimizer.zip` in code/2021/2021-05-28-photo-optimization and
-  `files/144_60M.TDT` in gaming/2021/2021-03-12-return-to-simtower.
+- `files/photo-optimizer.zip` in code/2021/2021-05-28-photo-optimization has no file,
+  here or apparently on the live site. Scott is looking for it. `144_60M.TDT` in
+  gaming/2021/2021-03-12-return-to-simtower was missing too, but the build finds the
+  file of that name in the simtower-max-tower post and links to that.
 
 ## Decisions and why
 
@@ -68,8 +69,9 @@ on a Mac's case-insensitive disk.
 - **Our own Markdown renderer.** 5.4 KB after Brotli against marked's 22 KB, no
   dependency, and Obsidian links are part of it. It returns a string so that the
   build and the browser share it.
-- **`![[photo.jpg]]` is resolved in the build**, which rewrites it with the path
-  inside the post's folder. The browser does not know which files exist.
+- **files.json in the ZIP** lists where a post's files are, only for links the
+  browser cannot work out from the path, such as `![[photo.jpg]]` in a shared
+  folder.
 - **No bundler or minifier.** Browsers load the modules as written.
 - **No hashed file names.** Cloudflare Pages revalidates everything by default.
 - **Search on the main thread.** A few milliseconds at most, and it avoids
@@ -80,9 +82,11 @@ on a Mac's case-insensitive disk.
 
 ## Known gaps
 
-- Without JavaScript every page is an empty shell. No link previews, feed,
-  sitemap or canonical tags. This is the main obstacle to using it for real.
-- No syntax highlighting, theme switch or footer icons yet.
+- Images have no width and height, so a page can shift as they load. The build could
+  read the sizes.
+- Notes at the top of the content folder have no section, so they are not listed.
+- No links beside headings, which the Hugo theme had on hover.
+- No syntax highlighting.
   The live site's monokai colors are hard to read on its light background, so
   copying them as they are is not ideal.
 
@@ -117,9 +121,14 @@ Agreed with Scott on 2026-12-30. See the order of work for progress.
   static pages, so no fallback code is needed.
 - **CSS Custom Highlight API** for highlights, instead of splitting text nodes.
 - **Themes:** a switch, with `color-scheme` and `light-dark()`.
-- **Footer:** GitHub and email icons. The address is scottlo@outlook.com as a plain
-  `mailto:`. Cloudflare's email obfuscation is expected to hide it, so check that
-  on the preview. The live site's email link is broken: it goes to `obfuscated`.
+- **Footer:** GitHub and email icons. As in the old theme, a script puts the email
+  address together so that scrapers do not see it. It is not Cloudflare that hides
+  it. Without JavaScript the icon leads to the About page.
+- **Unescaped HTML is a mistake in the post**, not something to work around. The
+  renderer passes tags through and the build warns about unknown ones.
+- **Files in shared folders and posts not called index.md** both have to work, to
+  suit Scott's Obsidian vault, which keeps images in img/ at the top.
+- **Design:** close to the current site, with simpler HTML underneath.
 - **Removed:** smart quotes, SIMD, RSS and the LinkedIn icon.
 - **Also ship** a real 404.html, `_redirects` for the two aliases, a sitemap,
   robots.txt and everything in ../static. Skip the empty tag, category and series
@@ -147,11 +156,12 @@ Agreed with Scott on 2026-12-30. See the order of work for progress.
 
 1. Done: save a Hugo build in reference/.
 2. Done: remove SIMD, smart quotes, the context model, marked and esbuild. Use ZIP.
-3. Write a complete static page for every address, from the same code.
-4. New HTML and CSS, theme switch and footer.
-5. Search within a post, then in-memory navigation.
-6. Redirects, sitemap, 404 page, static files and the GitHub Action. Preview
-   deployment, then switch.
+3. Done: write a complete static page for every address, from the same code.
+4. Done: new HTML and CSS, theme switch and footer.
+5. Done: search within a post, then in-memory navigation.
+6. Partly done: redirects, sitemap, 404 page and static files are in the build. Next
+   are the GitHub Action and a preview deployment, then the switch. Check Safari and
+   Firefox on the preview.
 7. No-build mode.
 
 ## Working with Scott

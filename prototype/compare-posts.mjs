@@ -7,8 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 import { load } from "./build.mjs";
-import { markdown } from "./src/markdown.js";
-import { find, refs } from "./src/site.js";
+import { body } from "./src/pages.js";
 
 const [content, hugo] = process.argv.slice(2), posts = load(content);
 // Runs in the page. One entry per tag and run of text, without the wrappers
@@ -83,7 +82,7 @@ try {
   let pages = 0, same = 0, differences = 0;
   for (const p of posts) {
     const file = path.join(hugo, p.url, "index.html");
-    const both = fs.existsSync(file) && await page.evaluate(compare, { ours: markdown(refs(p.body), name => find(posts, name)), html: fs.readFileSync(file, "utf8"), url: p.url });
+    const both = fs.existsSync(file) && await page.evaluate(compare, { ours: body(p, posts), html: fs.readFileSync(file, "utf8"), url: p.url });
     if (!both) { console.log(`${p.path}: no post in the Hugo output`); continue; }
     pages++;
     const runs = diff(...both);

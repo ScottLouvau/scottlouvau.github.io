@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs ../content dist",
+    "build": "node build.mjs ../content dist ../static",
     "serve": "node serve.mjs dist",
-    "check": "node browser-check.mjs ../content dist",
+    "check": "node browser-check.mjs dist",
     "compare": "node compare.mjs ../content reference",
     "compare:posts": "node compare-posts.mjs ../content reference",
     "test": "node --test tests/*.test.mjs"

@@ -1,9 +1,11 @@
 // What the build and the browser both need to know about the content folder.
 // Follows ../config.yml and the PaperModMe theme. Update both together.
-export const PAGE = 10;
+export const NAME = "Relentless Optimizer", DESCRIPTION = "Incessantly optimizing code, games, and finances.";
+export const ORIGIN = "https://relentlessoptimizer.com";
+const PAGE = 10;
 // mainSections, which also have dated permalinks.
 const SECTIONS = ["code", "finance", "gaming", "life"];
-export const AUTHOR = "Scott Louvau";
+const AUTHOR = "Scott Louvau";
 
 // Front matter here is flat, apart from lists of strings.
 export function frontMatter(source) {
@@ -14,7 +16,7 @@ export function frontMatter(source) {
   for (const line of match[1].split(/\r?\n/)) {
     const field = /^(\w+):\s*(.*)$/.exec(line), item = /^\s*-\s+(.*)$/.exec(line);
     const value = (field?.[2] ?? item?.[1] ?? "").trim().replace(/^(["'])(.*)\1$/, "$2");
-    if (field) meta[key = field[1]] = value;
+    if (field) meta[key = field[1]] = /^\[.*\]$/.test(value) ? value.slice(1, -1).split(",").map(v => v.trim().replace(/^(["'])(.*)\1$/, "$2")).filter(Boolean) : value;
     else if (item && key) (meta[key] ||= []).push(value);
   }
   return { meta, body: source.slice(match[0].length) };
@@ -27,15 +29,17 @@ function address(path, meta) {
   if (meta.url) return meta.url.replace(/\/*$/, "/");
   const parts = path.replace(/(^|\/)_?index\.md$/, "").replace(/\.md$/, "").split("/");
   const day = SECTIONS.includes(parts[0]) && /^(\d{4})-(\d\d)-(\d\d)/.exec(meta.date ?? "");
-  return "/" + (day ? [parts[0], ...day.slice(1), slug(meta.title)] : parts).join("/") + "/";
+  return "/" + (day ? [parts[0], ...day.slice(1), slug(meta.title)] : parts.map(slug)).join("/") + "/";
 }
 
 export function post(path, source) {
   const { meta, body } = frontMatter(source);
+  // Without a title, use the name of the file, or of the folder for an index.
+  meta.title ||= path.replace(/\/_?index\.md$|\.md$/, "").split("/").at(-1);
   return {
-    path, body, title: meta.title ?? path, url: address(path, meta),
+    path, body, title: meta.title, url: address(path, meta),
     time: meta.date ? Date.parse(/T/.test(meta.date) ? meta.date + "Z" : meta.date) : null,
-    author: meta.author ?? AUTHOR, aliases: meta.aliases ?? [], draft: meta.draft === "true",
+    author: meta.author ?? AUTHOR, aliases: [meta.aliases ?? []].flat(), draft: meta.draft === "true",
     section: path.includes("/") && !meta.url ? path.split("/")[0] : null,
     list: /(^|\/)_index\.md$/.test(path),
   };
@@ -48,9 +52,10 @@ export const order = (a, b) => (b.time ?? 0) - (a.time ?? 0) || a.title.localeCo
 
 // Markdown to plain text, near enough for a summary. Code has other <words>.
 const HTML = /^<\/?(a|audio|b|br|code|div|em|i|img|p|source|span|strong|style|table|tbody|td|th|thead|tr|video)\b/;
-const plain = text => text.replace(/<\/?[a-z][a-z0-9]*(\s[^>]*)?\/?>/g, tag => HTML.test(tag) ? "" : tag).replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+const plain = text => text.replace(/<\/?[a-z][a-z0-9]*(\s[^>]*)?\/?>/g, tag => HTML.test(tag) ? "" : tag).replace(/!\[[^\]]*\]\([^)]*\)|!\[\[[^\]]*\]\]/g, "")
+  .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
   .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").replace(/(^|[\s(_])\*(?=\S)([^*]*[^\s*])\*/g, "$1$2")
-  .replace(/(^|[\s(])_(?=\S)([^_]*[^\s_])_(?!\w)/g, "$1$2").replace(/\s+/g, " ").trim();
+  .replace(/(^|[\s(])_(?=\S)([^_]*[^\s_])_(?!\w)/g, "$1$2").replace(/\\([!-/:-@[-`{-~])/g, "$1").replace(/\s+/g, " ").trim();
 export function summary(body) {
   for (const block of refs(body).split(/\r?\n\s*\r?\n/)) {
     if (/^\s*([#|>]|```|[-*+] |\d+\. )/.test(block)) continue;
@@ -74,7 +79,16 @@ export function find(posts, name) {
   const key = p => p.trim().toLowerCase().replace(/^(\.{0,2}\/)+/, "").replace(/(^|\/)_?index(\.md)?$/, "").replace(/\.md$|\/$/, "");
   const wanted = key(name);
   return posts.find(p => key(p.path) === wanted) ?? posts.find(p => key(p.path).endsWith("/" + wanted)) ??
-    posts.find(p => p.title.toLowerCase() === wanted);
+    posts.find(p => [p.title, ...p.aliases].some(t => t.toLowerCase() === wanted));
+}
+// Where a link leads. A post in a folder of its own keeps its files beside it.
+// Any other file has the address of its place in the content folder.
+export const inFolder = path => /(^|\/)index\.md$/.test(path);
+export function fileUrl(p, src) {
+  if (/^([a-z][a-z\d+.-]*:|[/#?])/i.test(src)) return src;
+  const base = inFolder(p.path) || !/\.\w+$/.test(src) ? p.url : "/" + p.path.slice(0, p.path.lastIndexOf("/") + 1);
+  const { pathname, search, hash } = new URL(src, "http://x" + encodeURI(base));
+  return pathname + search + hash;
 }
 
 const main = p => SECTIONS.includes(p.section) && !p.list;

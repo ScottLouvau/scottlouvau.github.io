@@ -3,17 +3,15 @@
 // links, and Obsidian's [[links]] and ![[embeds]]. Leaves out reference links
 // and footnotes. Raw HTML passes through, since the content is the site's own.
 
-const escape = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const escape = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const attribute = s => s.replace(/&(?!#?\w+;)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const url = s => attribute(s.replace(/[^\x21-\x7e]+/g, encodeURIComponent).replace(/%(?![\da-f]{2})/gi, "%25"));
 const decode = s => { try { return decodeURIComponent(s); } catch { return s; } };
 const unescape = s => s.replace(/\\([!-/:-@[-`{-~])/g, "$1");
 
-// Other names in angle brackets, as in Span<byte>, are text.
-const TAGS = new Set(("a abbr audio b blockquote br button caption center cite code col colgroup dd del details dfn div dl dt em " +
-  "figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i iframe img input ins kbd li main mark nav ol p picture pre q s samp " +
-  "script section small source span strong style sub summary sup svg table tbody td tfoot th thead tr track u ul var video wbr").split(" "));
-const INLINE = /^(a|abbr|b|br|cite|code|del|dfn|em|i|img|input|ins|kbd|mark|q|s|samp|small|span|strong|sub|sup|u|var|wbr)$/;
+// Tags that start a block of HTML, which runs to the next blank line.
+const BLOCKS = new Set(("address article aside blockquote center dd details dialog div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 " +
+  "header hr iframe legend li link main menu nav ol p pre script search section style summary table tbody td textarea tfoot th thead tr ul").split(" "));
 
 /** The id for a heading, given its text. */
 export const headingId = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-") || "heading";
@@ -22,8 +20,9 @@ export const textOf = html => html.replace(/<[^>]*>/g, "").replace(/&(lt|gt|quot
 /**
  * `find(name)` looks up another note for a [[link]], a ref: address or a link
  * to an .md file. It returns { url, title }, or nothing if there is no such note.
+ * `file(address)` gives the final address of an image or any other link.
  */
-export function markdown(source, find = () => null) {
+export function markdown(source, find = () => null, file = src => src) {
   const ids = new Map();
   return render(blocks(source.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n")), false);
 
@@ -148,11 +147,11 @@ export function markdown(source, find = () => null) {
       } else if (/^ *\n/.test(all)) out.push(all.length > 2 ? "<br>\n" : "\n");
       else if (all[0] === "&") out.push(all);
       else if (/^<[a-z][a-z\d+.-]+:/i.test(all)) out.push(`<a href="${url(all.slice(1, -1))}">${escape(all.slice(1, -1))}</a>`);
-      else if (all[0] === "<") out.push(all.startsWith("<!--") || TAGS.has(m[1]?.toLowerCase()) ? all : escape(all));
+      else if (all[0] === "<") out.push(all);
       else if (/^!?\[\[/.test(all)) out.push(wiki(all));
       else if (/^!?\[/.test(all) && (link = linkAt(text, at + all.length - 1))) {
         i = link.end;
-        if (all[0] === "!") out.push(image(link.href, textOf(inline(link.label, true)), link.title));
+        if (all[0] === "!") out.push(image(file(link.href), textOf(inline(link.label, true)), link.title));
         else {
           const href = target(link.href), title = link.title ? ` title="${attribute(link.title)}"` : "", label = inline(link.label, true);
           out.push(href == null || linked ? label : `<a href="${href}"${title}>${label}</a>`);
@@ -178,7 +177,7 @@ export function markdown(source, find = () => null) {
   function target(href) {
     if (href.startsWith("ref:")) return note(decode(href.slice(4)))?.href;
     const found = /\.md(#|$)/.test(href) && !/^[a-z]+:|^\/\//i.test(href) && note(decode(href));
-    return found ? found.href : url(href);
+    return found ? found.href : url(file(href));
   }
   function note(name) {
     const [path, ...headings] = name.split("#"), last = headings.at(-1);
@@ -190,7 +189,7 @@ export function markdown(source, find = () => null) {
   }
   function wiki(all) {
     const [name, ...rest] = all.replace(/^!?\[\[|\]\]$/g, "").split("|").map(s => s.replace(/\\$/, "").trim()), label = rest.join("|");
-    if (all[0] === "!" && /\.\w+$/.test(name) && !/\.md$/i.test(name)) return image(name, label || name.split("/").at(-1).replace(/\.\w+$/, ""));
+    if (all[0] === "!" && /\.\w+$/.test(name) && !/\.md$/i.test(name)) return image(file(name), label || name.split("/").at(-1).replace(/\.\w+$/, ""));
     const found = note(name);
     return found ? `<a href="${found.href}">${escape(label || found.title || name)}</a>` : escape(label || name);
   }
@@ -224,12 +223,11 @@ function strip(line, columns) {
 const cells = line => line.trim().replace(/^\||(?<!\\)\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
 const isTable = (lines, i) => lines[i].includes("|") && /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/.test(lines[i + 1] ?? "") &&
   lines[i + 1].includes("|") && cells(lines[i]).length === cells(lines[i + 1]).length;
-// A tag that starts a block of raw HTML. Inline tags do only on their own line,
-// and not in the middle of a paragraph.
+// Other tags start a block only on their own line, and not within a paragraph.
 function htmlBlock(line, inParagraph) {
   if (/^ {0,3}<!--/.test(line)) return true;
   const tag = /^ {0,3}<\/?([a-z][a-z\d]*)(?=[\s/>]|$)/i.exec(line)?.[1].toLowerCase();
-  return TAGS.has(tag) && (!INLINE.test(tag) || (!inParagraph && /^\s*<[^<>]*>\s*$/.test(line)));
+  return BLOCKS.has(tag) || Boolean(tag && !inParagraph && /^\s*<[^<>]*>\s*$/.test(line));
 }
 /** Whether a line ends the paragraph before it. */
 function starts(lines, i, tables = true) {

@@ -554,11 +554,11 @@ What was the overall speedup we achieved?
 | 3,704     | AdjustToUniversal                         | 1.86x      | 2,700,000   |
 | 2,866     | ParseExact (output not UTC)               | 2.41x      | 3,490,000   |
 | **1,492** | **DateTimeOffset**                        | **4.62x**  | 6,720,000   |
-| **878**   | **Span<char> + DateTimeOffset**           | **7.86x**  | 11,390,000  |
-| 1,080     | Span<char> + int.TryParse parts           | **6.39x**  | 9,260,000   |
-| **592**   | **Span<byte> + Utf8Parser**               | **11.66x** | 16,900,000  |
-| 485       | Span<byte> + handwritten parse            | 14.23x     | 20,600,000  |
-| 182       | Span<byte> + unrolled parse (no checking) | 37.91x     | 54,900,000  |
+| **878**   | **Span\<char\> + DateTimeOffset**           | **7.86x**  | 11,390,000  |
+| 1,080     | Span\<char\> + int.TryParse parts           | **6.39x**  | 9,260,000   |
+| **592**   | **Span\<byte\> + Utf8Parser**               | **11.66x** | 16,900,000  |
+| 485       | Span\<byte\> + handwritten parse            | 14.23x     | 20,600,000  |
+| 182       | Span\<byte\> + unrolled parse (no checking) | 37.91x     | 54,900,000  |
 | 261       | Binary UTC Ticks                          | 26.44x     | 38,300,000  |
 | 34        | Binary bulk into DateTime[]               | 202.98x    | 297,000,000 |
 

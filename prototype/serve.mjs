@@ -1,30 +1,34 @@
 // node serve.mjs <folder> [port]
-// A static host with Brotli that answers unknown pages with the shell.
+// A static host with Brotli that finds pages the way Cloudflare Pages does.
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import zlib from "node:zlib";
 
-const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", png: "image/png", jpg: "image/jpeg",
-  webp: "image/webp", mp3: "audio/mpeg", mp4: "video/mp4", pdf: "application/pdf", zip: "application/zip" };
+const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg",
+  webp: "image/webp", mp3: "audio/mpeg", mp4: "video/mp4", pdf: "application/pdf", zip: "application/zip", wasm: "application/wasm", json: "application/json" };
 export function serve(folder, port = 3966) {
-  const root = path.resolve(folder);
+  const root = path.resolve(folder), redirects = new Map();
+  const list = path.join(root, "_redirects");
+  if (fs.existsSync(list)) for (const line of fs.readFileSync(list, "utf8").split("\n")) redirects.set(...line.split(" "));
   const server = http.createServer((request, response) => {
-    let file = path.join(root, decodeURIComponent(new URL(request.url, "http://x").pathname));
-    if (!file.startsWith(root + path.sep) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
-      // A missing file is an error, but a missing page is up to the client.
-      if (!String(request.headers.accept).includes("text/html")) { response.writeHead(404); return response.end(); }
-      file = path.join(root, "index.html");
+    const url = new URL(request.url, "http://x"), name = decodeURIComponent(url.pathname);
+    const stat = file => fs.statSync(file, { throwIfNoEntry: false });
+    let file = path.join(root, name), status = 200;
+    const go = to => { response.writeHead(301, { Location: to + url.search }); response.end(); };
+    if (redirects.has(name)) return go(redirects.get(name));
+    if ((file + path.sep).startsWith(root + path.sep) && stat(file)?.isDirectory()) {
+      if (!name.endsWith("/")) return go(url.pathname + "/");
+      file = path.join(file, "index.html");
     }
-    const ext = path.extname(file).slice(1);
+    if (!(file + path.sep).startsWith(root + path.sep) || !stat(file)?.isFile()) { file = path.join(root, "404.html"); status = 404; }
+    const ext = path.extname(file).slice(1), headers = { "Content-Type": TYPES[ext] ?? "application/octet-stream", "Cache-Control": "no-cache" };
     let body = fs.readFileSync(file);
-    const headers = { "Content-Type": TYPES[ext] ?? "application/octet-stream",
-      "Cache-Control": "no-cache" };
-    if (/^(html|js|css)$/.test(ext) && /\bbr\b/.test(request.headers["accept-encoding"])) {
+    if (/^(html|js|css|svg)$/.test(ext) && /\bbr\b/.test(request.headers["accept-encoding"])) {
       body = zlib.brotliCompressSync(body);
       headers["Content-Encoding"] = "br";
     }
-    response.writeHead(200, { ...headers, "Content-Length": body.length });
+    response.writeHead(status, { ...headers, "Content-Length": body.length });
     response.end(body);
   });
   return new Promise(done => server.listen(port, "127.0.0.1", () => done(server)));

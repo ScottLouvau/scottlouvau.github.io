@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { build, load, zip } from "../build.mjs";
+import { build, check, load, media, zip } from "../build.mjs";
 import { headingId, markdown } from "../src/markdown.js";
+import { body } from "../src/pages.js";
 import { find, frontMatter, minutes, neighbors, order, post, refs, route, slug, summary } from "../src/site.js";
 import { unzip } from "../src/zip.js";
 
@@ -61,28 +62,64 @@ test("summaries and reading time", () => {
   assert.equal(minutes("word ".repeat(214)), 2);
 });
 
-test("drafts and their files stay out of the build", async t => {
+function folder(t, files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "blog-"));
   t.after(() => fs.rmSync(root, { recursive: true }));
-  const add = (name, text) => { const f = path.join(root, "content", name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
-  add("code/a/index.md", page("Public", "date: 2021-01-01\n", "Hello é🦀 ![[a.png]] [b](b.zip)\n"));
-  add("code/a/img/a.png", "image");
-  add("code/b/index.md", page("Secret", "date: 2021-01-02\ndraft: true\n", "hidden words"));
-  add("code/b/img/b.png", "secret image");
-  add("code/_index.md", page("Code"));
-  add("code/shared/s.png", "shared");
-  add("code/c/index.md", page("Later", "date: 2999-01-01\n"));
-  const out = path.join(root, "out"), report = await build(path.join(root, "content"), out);
-  assert.deepEqual([report.pages, report.copied], [3, 2]);
+  for (const [name, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), text);
+  }
+  return root;
+}
+
+test("drafts and their files stay out of the build", async t => {
+  const root = folder(t, {
+    "content/code/a/index.md": page("Public", "date: 2021-01-01\n", "Hello é🦀 ![[a.png]] [b](b.zip)\n"), "content/code/a/img/a.png": "image",
+    "content/code/b/index.md": page("Secret", "date: 2021-01-02\ndraft: true\n", "hidden words"), "content/code/b/img/b.png": "secret image",
+    "content/code/_index.md": page("Code"), "content/code/shared/s.png": "not used",
+    "content/code/c/index.md": page("Later", "date: 2999-01-01\naliases:\n- /old/\n"),
+    "content/.obsidian/x.md": "settings", "static/LICENSE.txt": "MIT" });
+  const out = path.join(root, "out"), read = name => fs.readFileSync(path.join(out, name), "utf8");
+  const report = await build(path.join(root, "content"), out, { statics: path.join(root, "static") });
+  assert.deepEqual([report.posts, report.files, report.problems], [3, 1, ["code/a/index.md: b.zip"]]);
   const files = fs.readdirSync(out, { recursive: true });
-  assert.ok(files.includes("code/2021/01/01/public/img/a.png") && !files.some(f => /secret|b\.png/i.test(f)));
-  const blog = await unzip(new Uint8Array(fs.readFileSync(path.join(out, "blog.zip"))).buffer);
-  assert.deepEqual(blog.map(f => post(f.name, f.source).title), ["Later", "Public", "Code"]);
-  assert.match(blog[1].source, /!\[\[img\/a.png\]\]/);
-  assert.deepEqual(report.missing, ["code/a/index.md: b.zip"]);
-  assert.equal(load(path.join(root, "content")).length, 3);
-  add("code/d/index.md", page("Broken", "", "[[Secret]]"));
-  await assert.rejects(build(path.join(root, "content"), out), /code\/d\/index.md links to Secret/);
+  assert.ok(files.includes("code/2021/01/01/public/img/a.png") && !files.some(f => /secret|[bs]\.png|obsidian/i.test(f)));
+  assert.ok(files.includes("LICENSE.txt") && !read("blog.zip").includes("Secret") && !read("index.html").includes("Secret"));
+  assert.match(read("index.html"), /<h2><a href="\/code\/2999\/01\/01\/later\/">Later<\/a><\/h2>/);
+  const html = read("code/2021/01/01/public/index.html");
+  assert.match(html, /<title>Public \| /);
+  assert.match(html, /<meta name="description" content="Hello é🦀 b">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/[^/]+\/code\/2021\/01\/01\/public\/">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/[^/]+\/code\/2021\/01\/01\/public\/img\/a.png">/);
+  assert.doesNotMatch(html, /%\w+%/);
+  assert.equal(read("_redirects"), "/old/ /code/2999/01/01/later/ 301\n");
+  assert.match(read("sitemap.xml"), /<loc>https:\/\/[^/]+\/code\/<\/loc>/);
+  // Building again replaces an earlier build, but nothing else.
+  fs.writeFileSync(path.join(out, "stale.html"), "");
+  await build(path.join(root, "content"), out);
+  assert.ok(!fs.existsSync(path.join(out, "stale.html")));
+  await assert.rejects(build(path.join(root, "content"), path.join(root, "static")), /not empty/);
+  fs.writeFileSync(path.join(root, "content/code/d.md"), page("Broken", "", '[x]({{< ref "Secret" >}})'));
+  await assert.rejects(build(path.join(root, "content"), out), /code\/d.md links to Secret/);
+});
+
+test("notes with any name, and shared folders of files", t => {
+  const root = folder(t, {
+    "gaming/My Best Post.md": '---\ndate: 2024-05-07\naliases: [Other Name, "/old/"]\n---\n![[cat.jpg|300]] ![](../img/b%20c.png) ![](img/dog.webp) [pdf](/files/a.pdf) [[Second]] ![[near.png]]',
+    "gaming/Second.md": page("Second", "date: 2024-05-08\n", "[[my best post|x]] [[other name]] [y](My%20Best%20Post.md) ![[gone.png]] <byte> [[Nowhere]] `[[Code]]`"),
+    "gaming/Draft.md": page("D", "date: 2024-01-01\ndraft: true\n", "![[secret.png]]"),
+    "Loose Note.md": "No front matter",
+    "gaming/near.png": "", "img/cat.jpg": "", "img/b c.png": "", "img/dog.webp": "", "img/secret.png": "", "files/a.pdf": "" });
+  const posts = load(root), { publish, missing } = media(root, posts), [second, best, loose] = posts;
+  assert.deepEqual([best.title, best.url, loose.title, loose.url], ["My Best Post", "/gaming/2024/05/07/my-best-post/", "Loose Note", "/loose-note/"]);
+  assert.deepEqual([...publish.keys()].sort(), ["/files/a.pdf", "/gaming/near.png", "/img/b c.png", "/img/cat.jpg", "/img/dog.webp"]);
+  assert.deepEqual([...missing], ["gaming/Second.md: gone.png"]);
+  const targets = p => [...body(p, posts).matchAll(/(?:src|href)="([^"]*)"/g)].map(m => m[1]);
+  assert.deepEqual(targets(best), ["/img/cat.jpg", "/img/b%20c.png", "/img/dog.webp", "/files/a.pdf", second.url, "/gaming/near.png"]);
+  assert.deepEqual(targets(second).slice(0, 3), [best.url, best.url, best.url]);
+  // Only what the browser could not work out goes into the ZIP.
+  assert.deepEqual(best.files, { "cat.jpg": "/img/cat.jpg", "img/dog.webp": "/img/dog.webp" });
+  assert.deepEqual(check(posts, publish), ["gaming/Second.md: no published note called Nowhere", "gaming/Second.md: <byte> is not HTML. Write \\<byte\\> to show it."]);
 });
 
 test("ZIP files", async () => {
@@ -98,7 +135,7 @@ test("Markdown", () => {
   const cases = {
     "a **b _c_** `d*` ~~e~~\nf  \ng": "<p>a <strong>b <em>c</em></strong> <code>d*</code> <del>e</del>\nf<br>\ng</p>",
     "2 * 3 * 4, snake_case_name, \\*x\\*, AT&T &amp; 1 < 2": "<p>2 * 3 * 4, snake_case_name, *x*, AT&amp;T &amp; 1 &lt; 2</p>",
-    "a Span<byte> and <b>c</b>": "<p>a Span&lt;byte&gt; and <b>c</b></p>",
+    "a Span\\<byte\\> and <b>c</b>": "<p>a Span&lt;byte&gt; and <b>c</b></p>",
     "- a\n  - b\n- [x] c": '<ul>\n<li>a\n<ul>\n<li>b</li>\n</ul></li>\n<li><input type="checkbox" disabled checked> c</li>\n</ul>',
     "3. a\n\n4. b": '<ol start="3">\n<li><p>a</p></li>\n<li><p>b</p></li>\n</ol>',
     "| a | b |\n| - | -: |\n| `x` | y \\| z |": '<table>\n<thead>\n<tr><th>a</th><th style="text-align: right">b</th></tr>\n</thead>\n<tbody>\n<tr><td><code>x</code></td><td style="text-align: right">y | z</td></tr>\n</tbody>\n</table>',
