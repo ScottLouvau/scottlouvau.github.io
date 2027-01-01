@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pacifica Climate Control Circuit | Relentless Optimizer</title>
+<meta name="description" content="We wanted to camp overnight in our 2018 Chrysler Pacifica Hybrid. If the van is plugged in or the battery is charged enough, the climate system can run overnight without the engine turning on. Unfortunately, the van turns itself off after 30 minutes if left in Park (or while charging). Also see the Van Build guide for how we set the van up for sleeping, once we figured out how to keep it on. We …">
+<link rel="canonical" href="https://relentlessoptimizer.com/pacifica/circuit/">
+<meta property="og:title" content="Pacifica Climate Control Circuit">
+<meta property="og:description" content="We wanted to camp overnight in our 2018 Chrysler Pacifica Hybrid. If the van is plugged in or the battery is charged enough, the climate system can run overnight without the engine turning on. Unfortunately, the van turns itself off after 30 minutes if left in Park (or while charging). Also see the Van Build guide for how we set the van up for sleeping, once we figured out how to keep it on. We …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://relentlessoptimizer.com/pacifica/circuit/">
+<meta property="og:site_name" content="Relentless Optimizer">
+<meta property="og:image" content="https://relentlessoptimizer.com/img/raspberry-pi-pinout.png">
+<link rel="alternate" type="application/rss+xml" title="Relentless Optimizer" href="/index.xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16">
+<link rel="stylesheet" href="/app/shared/style.css">
+<script src="/app/shared/theme.js"></script>
+<script type="module" src="/app/app.js"></script>
+</head>
+<body class="post">
+<header>
+  <button id="folders" type="button" aria-label="Folders" title="Folders" aria-expanded="false" aria-controls="tree"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg></button>
+  <a href="/">Relentless Optimizer</a>
+  <search><form action="/">
+    <input type="search" name="q" autocomplete="off" aria-label="Search" placeholder="Search this post">
+    <div id="steps">
+      <output></output>
+      <span><button id="previous" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next match" title="Next match (Enter)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></span>
+    </div>
+    <button>Search all posts</button>
+  </form></search>
+  <button id="theme" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+</header>
+<nav id="tree" aria-label="Folders" hidden><ul><li><details data-folder="Code/"><summary><a href="/code/">Code</a></summary></details></li><li><details data-folder="Finance/"><summary><a href="/finance/">Finance</a></summary></details></li><li><details data-folder="Gaming/"><summary><a href="/gaming/">Gaming</a></summary></details></li><li><details data-folder="Life/"><summary><a href="/life/">Life</a></summary></details></li><li><a href="/about/">About</a></li></ul></nav>
+<main>
+<article>
+<h1>Pacifica Climate Control Circuit</h1>
+<p class="meta"><a href="/">Home</a> / <a href="/life/">Life</a> / <a href="/life/pacifica/">Pacifica</a></p>
+<p>We wanted to camp overnight in our 2018 Chrysler Pacifica Hybrid. If the van is plugged in or the battery is charged enough, the climate system can run overnight without the engine turning on. Unfortunately, the van turns itself off after 30 minutes if left in Park (or while charging).</p>
+<p>Also see the <a href="/pacifica/camping-build/">Van Build guide</a> for how we set the van up for sleeping, once we figured out how to keep it on.</p>
+<p>We built a simple device which turns the van off and on again every 28 minutes, so that the climate system stays on all night. Here's a quick video of it working - look at the lights on the Start Button to see the car turn off and back on.</p>
+<video width="640" height="360" controls>
+ <source src="/files/QuickDemo.mp4" type="video/mp4" />
+</video>
+<p>The device uses a Raspberry Pi computer to control the timing, and a simple circuit with a transistor and relay which basically just touch two wires from the Start Button together, acting just like when the Start Button is pressed. This design leaves the security of the car intact - a key fob is still required to start it. The program turns the car off and on again every 28 minutes for 12 hours after the Raspberry Pi is turned on.</p>
+<p>The Raspberry Pi is powered by the USB outlet in the floor, which can be set to always be powered by moving the fuse F95 to the alternate position in the fuse box under the hood.</p>
+<p>The wire connected to the Start Button in the car just has the wires inserted into the wiring harness plugged into the Start Button and then taped with electrical tape, so that it's fully removeable. On the other end it connects to the circuit with a barrel connector, so that the computer can be fully disconnected from the car when it's not being used overnight.</p>
+<p>You'll need soldering skills and a soldering iron and to know how to set up a Raspberry Pi computer to build this device.</p>
+<h2 id="tools">Tools</h2>
+<table>
+<thead>
+<tr><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td>Multimeter</td></tr>
+<tr><td>Soldering Iron, Solder, Wire</td></tr>
+<tr><td><a href="https://www.adafruit.com/product/2819">Mini HDMI to HDMI Adapter</a></td></tr>
+<tr><td>USB Hub, Keyboard, and Mouse</td></tr>
+<tr><td>Test <a href="https://vetco.net/products/nte30036-blue-led-3mm/nte30036">LED</a>, 330Ω Resistor, <a href="https://vetco.net/products/170-point-mini-breadboard-white/vupn6674">Breadboard</a></td></tr>
+</tbody>
+</table>
+<h2 id="parts">Parts</h2>
+<table>
+<thead>
+<tr><th>Description</th><th>Price</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://www.adafruit.com/product/3708">Raspberry Pi Zero WH</a></td><td>$14</td></tr>
+<tr><td><a href="https://www.adafruit.com/product/3252">Raspberry Pi Zero Case</a></td><td>$5</td></tr>
+<tr><td><a href="https://www.adafruit.com/product/2819">Mini HDMI to HDMI Adapter</a></td><td>$3</td></tr>
+<tr><td><a href="https://www.adafruit.com/product/2820">8GB Micro SD Card</a></td><td>$10</td></tr>
+<tr><td>Micro USB Cable</td><td></td></tr>
+<tr><td><a href="https://vetco.net/products/10k-ohm-1-4-watt-resistor">10kΩ Resistor</a></td><td>$1</td></tr>
+<tr><td><a href="https://vetco.net/products/2n3904-bc547-pn2222-2n4401-npn-transistor-5pk-nte123ap-5/nte123ap-5">PN2222 Transistor</a></td><td>$1</td></tr>
+<tr><td><a href="https://vetco.net/products/relay-5vdc-6vdc-spst-no-500-ma">RLY5310C Relay</a></td><td>$5</td></tr>
+<tr><td><a href="https://vetco.net/products/66-x-66-x-28mm-abs-box-black/ham-1593jbk">66 x 66 x 28mm ABS Project Box</a></td><td>$4</td></tr>
+<tr><td><a href="https://vetco.net/products/20-pin-dip-ic-pattern-protoboard-1-8-x-3-6-qty-2/vupn8048">20 PIN DIP IC Protoboard</a></td><td>$3</td></tr>
+<tr><td><a href="https://vetco.net/products/2-1mm-dc-power-panel-mount-jack-ph-2112/ph-2112">2.1mm Mount Jack</a></td><td>$3</td></tr>
+<tr><td><a href="https://vetco.net/products/2-1mm-dc-power-plug-right-angle-w-6-cable/ph-tc210">2.1mm Plug and Cable</a></td><td>$3</td></tr>
+<tr><td><a href="https://vetco.net/products/8-5-female-female-rainbow-breadboard-jumper-wire-for-arduino-10-pack/vupn6981">Female-Female Breadboard Jumper Wire</a></td><td>$4</td></tr>
+</tbody>
+</table>
+<h1 id="instructions">Instructions</h1>
+<h2 id="warnings">Warnings</h2>
+<ul>
+<li>Follow these instructions at your own risk. It's not too hard, but you could certainly break something on your new car.</li>
+<li>Be careful removing panels and harnesses.</li>
+<li>Test the wires from the Start Button with a multimeter first - make sure you have the right ones. The colors might not be the same in all cars; it was white (12v) and purple (signal) for ours.</li>
+<li>Ensure the wires are connected securely on the car side and are insulated so they can't accidentally touch and turn off the car unexpectedly.</li>
+<li>Disconnect the circuit from the car whenever driving so that it can't turn the car off unexpectedly. We used a 2.1mm DC plug to make the circuit easy to disconnect.</li>
+<li>Leave a window cracked open when using this, so that if the car does turn off for some reason, you still have ventilation.</li>
+<li>Test this at home a few times before using it on the road to make sure everything is working reliably.</li>
+</ul>
+<h2 id="set-up-sd-card">Set up SD Card</h2>
+<ul>
+<li>Set up the SD card with <a href="https://www.raspberrypi.com/software/">'Raspberry Pi Imager'</a> on a PC or Mac.
+<ul>
+<li>Choose 'Raspberry Pi OS (Other)', then 'Raspberry Pi OS Lite (32-bit)'.</li>
+<li>Click the gear icon.
+<ul>
+<li>Check 'Set hostname' (the default is fine).</li>
+<li>Check 'Set username and password' (username 'pi', password is up to you).</li>
+<li>Check 'Configure wireless LAN' and provide your home Wifi network name and password.</li>
+<li>Check 'Set locale settings' and provide your Time Zone and Keyboard layout.</li>
+<li>Click Save</li>
+</ul></li>
+<li>Click Write.</li>
+</ul></li>
+</ul>
+<h2 id="set-up-raspberry-pi">Set up Raspberry Pi</h2>
+<p>Put the SD card in the Pi Zero, connect a monitor and keyboard, and connect power to boot it. Once it settles at a command prompt, run:</p>
+<ul>
+<li><p>sudo apt update</p></li>
+<li><p>sudo apt upgrade</p></li>
+<li><p>sudo apt-get install git-core</p></li>
+<li><p>cd /home/pi</p></li>
+<li><p>git clone <a href="https://github.com/WiringPi/WiringPi">https://github.com/WiringPi/WiringPi</a></p></li>
+<li><p>cd WiringPi</p></li>
+<li><p>./build</p></li>
+<li><p>cd /home/pi</p></li>
+<li><p>git clone <a href="https://github.com/ScottLouvau/PacControl">https://github.com/ScottLouvau/PacControl</a></p></li>
+<li><p>cd PacControl/src</p></li>
+<li><p>chmod +x build</p></li>
+<li><p>./build</p></li>
+</ul>
+<h2 id="test-paccontrol">Test PacControl</h2>
+<p>Connect an LED and resistor between pin 18 (program will blink) and pin 20 (ground).<br>
+(Pin 1 has a square outline. Pin 2 is next to it. Going down the line, it's Pin 4, 6, 8, ...).</p>
+<p>On the Pi command prompt, run:<br>
+/home/pi/PacControl/src/pacControl</p>
+<p>You should see "1: +-+-+-" as output. The LED should blink three times.</p>
+<h2 id="set-paccontrol-to-run-on-startup">Set PacControl to run on startup</h2>
+<p>On the Pi command prompt, run:<br>
+sudo nano /etc/rc.local</p>
+<p>Add a line just before "exit 0" which says:<br>
+/home/pi/PacControl/src/pacControl &gt;&gt; /home/pi/PacControl/src/pacControl.log &amp;</p>
+<p>Press Ctrl+S and Ctrl+X to save.</p>
+<p>Disconnect and reconnect power from the Pi. Confirm that after about 30 seconds, the LED blinks three times.</p>
+<p><img src="/img/raspberry-pi-pinout.png" alt="Raspberry Pi GPIO Pins" loading="lazy"><br>
+<img src="/img/05.PiLedTest.jpg" alt="Raspberry Pi Test" loading="lazy"></p>
+<h2 id="circuit-assembly">Circuit Assembly</h2>
+<p>Solder together the circuit as shown in the circuit diagram. Carefully check that the relay and transistor are connected in the right order.</p>
+<ul>
+<li>On the <a href="/img/PN2222.png">transistor</a>, the relay connects to the 'collector', the resistor to the 'base', and ground to the 'emitter'. If you hold the transistor with the round side on the left, the pins going from top to bottom are collector, base, emitter.</li>
+<li>On the <a href="/img/5310C.png">relay</a>, pin 3 must connect to 5v on the Raspberry Pi and pin 5 to the transistor collector. Pins 1 and 7 (the outer two) connect to the 2.1mm mount jack (in any order). The relay pins are numbered 1, 3, 5, and 7, with the 'notch' on the chip next to pin 1.</li>
+<li>Drill a hole into the project box to mount the 2.1mm jack. Try not to heat the jack too much when soldering it.</li>
+<li>Drill a hole for the breadboard jumper wires and connect to the Raspberry Pi - red to 5V (pin 4), black to ground (pin 6), grey to GPIO24 (pin 18). These are the second, third, and eighth pins on the edge of the Pi from the left side, if the Raspberry icon is upright.</li>
+<li>Test the complete circuit by connecting the 5v pin to one of the 2.1mm jack contacts and the LED and resistor between the other contact and ground. It should turn on three times as when connected to the Pi directly.</li>
+</ul>
+<p><img src="/img/circuit.png" alt="Circuit Diagram" loading="lazy"></p>
+<h2 id="van-cable-installation">Van Cable Installation</h2>
+<ul>
+<li>Remove the plastic panel under the steering wheel. It's held in place by clips; make sure to remove the OBD2 Port, Hood Release, Headlight Switch, and Speaker Harness before fully removing it.</li>
+<li>Reach up to the back of the Start Button. Unplug the wiring harness from the back of it. Push in the three clips holding the button in place and remove it.</li>
+<li>Plug the Start Button harness into the start button. Using the multimeter, confirm that the white wire shows 12 volts (compared to metal in the car) and the purple wire shows 0 volts when the start button isn't being pressed and non-zero while it is pressed.</li>
+<li>Insert the two wires from the 2.1mm plug and cable firmly into the wiring harness with the white and purple wires. Tape the wires in place with electrical tape. It doesn't matter which of the cable wires is connected to white and which to purple. Test that touching the wires together acts just like pressing the start button.</li>
+<li>Replace the plastic panel. Run the new cable down the right side into the back of the coin drawer in the van.</li>
+<li>Test the full circuit with the car wiring.</li>
+</ul>
+<p><img src="/img/01.DashPanel.jpg" alt="Dash Panel" loading="lazy"><br>
+<img src="/img/02.DashOff.jpg" alt="Dash Off" loading="lazy"><br>
+<img src="/img/03.StartButtonOut.jpg" alt="Start Button Out" loading="lazy"><br>
+<img src="/img/04.WiresAdded.jpg" alt="Wires Added" loading="lazy"></p>
+<h2 id="use">Use</h2>
+<ul>
+<li>Keep the Raspberry Pi and circuit in the coin drawer under the climate controls.</li>
+<li>When parked:</li>
+<li>Turn off the headlights (so they don't distract others)</li>
+<li>Buckle the driver seat belt (to avoid all but one chime when the car is turned on)</li>
+<li>Turn on the car, set climate and radio as desired, and turn off the touchscreen.</li>
+<li>Place a key fob close to the driver seat (in the coin drawer works well).</li>
+<li>Connect the 2.1mm plug and USB power cable to the circuit.</li>
+<li>Go to sleep. =)</li>
+</ul>
+<p><img src="/img/device.jpg" alt="Finished Device" loading="lazy"></p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li>Test touching the two wires connected to the Start Button together to ensure the van side is working.</li>
+<li>Check the LEDs on the Raspberry Pi to ensure it's on and booting. Connect a monitor and keyboard to see that the program is running properly.</li>
+<li>If the van is not turning on and off consistently, look at the van display to identify possible problems. In our case, the key was too far away (in the trunk area). If no messages are shown, check the wiring and solder connections.</li>
+</ul>
+<h2 id="design-notes">Design Notes</h2>
+<ul>
+<li>A relay circuit is needed because the van signal wire voltage goes up when it's connected, so a transistor won't stay 'on'.</li>
+<li>Alternate electrical components could be used. A 5v relay with minimal current use is needed to allow the Raspberry Pi to turn it on. A transistor is needed because the Pi can't power the relay with the 3.3v, 16mA GPIO pins.<br>
+We used GPIO24 because it's off by default on boot.</li>
+</ul>
+</article>
+
+</main>
+<footer>
+<p>© 2027 <a href="/">Relentless Optimizer</a>, all code <a href="/LICENSE.txt">MIT License</a> · Incessantly optimizing code, games, and finances.</p>
+<a id="email" href="/about/" aria-label="Email" title="Email"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></a>
+<a href="https://github.com/ScottLouvau" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+<a href="/index.xml" aria-label="RSS" title="RSS"><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a>
+<!-- The address is kept out of the HTML, where scrapers look. -->
+<script>document.querySelector("#email").href = ["mail", "to:", "scottlo", "@", "out", "look", ".", "com"].join("");</script>
+</footer>
+</body>
+</html>

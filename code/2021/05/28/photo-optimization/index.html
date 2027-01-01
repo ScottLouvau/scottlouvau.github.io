@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Optimization | Relentless Optimizer</title>
+<meta name="description" content="I recently decided to make a local and second-cloud backup of our digital photos, and decided to see if I could optimize them in the process. I figured our phones would produce decently optimized JPG photos directly, but it turns out that a quick pass with an optimization tool reduced the sizes by half with no difference that I could perceive. I researched different tools (TinyPNG.com, …">
+<link rel="canonical" href="https://relentlessoptimizer.com/code/2021/05/28/photo-optimization/">
+<meta property="og:title" content="Photo Optimization">
+<meta property="og:description" content="I recently decided to make a local and second-cloud backup of our digital photos, and decided to see if I could optimize them in the process. I figured our phones would produce decently optimized JPG photos directly, but it turns out that a quick pass with an optimization tool reduced the sizes by half with no difference that I could perceive. I researched different tools (TinyPNG.com, …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://relentlessoptimizer.com/code/2021/05/28/photo-optimization/">
+<meta property="og:site_name" content="Relentless Optimizer">
+<meta property="og:image" content="https://relentlessoptimizer.com/img/desk-original.jpg">
+<meta property="article:published_time" content="2021-05-28T00:00:00.000Z">
+<link rel="alternate" type="application/rss+xml" title="Relentless Optimizer" href="/index.xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16">
+<link rel="stylesheet" href="/app/shared/style.css">
+<script src="/app/shared/theme.js"></script>
+<script type="module" src="/app/app.js"></script>
+</head>
+<body class="post">
+<header>
+  <button id="folders" type="button" aria-label="Folders" title="Folders" aria-expanded="false" aria-controls="tree"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg></button>
+  <a href="/">Relentless Optimizer</a>
+  <search><form action="/">
+    <input type="search" name="q" autocomplete="off" aria-label="Search" placeholder="Search this post">
+    <div id="steps">
+      <output></output>
+      <span><button id="previous" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next match" title="Next match (Enter)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></span>
+    </div>
+    <button>Search all posts</button>
+  </form></search>
+  <button id="theme" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+</header>
+<nav id="tree" aria-label="Folders" hidden><ul><li><details data-folder="Code/"><summary><a href="/code/">Code</a></summary></details></li><li><details data-folder="Finance/"><summary><a href="/finance/">Finance</a></summary></details></li><li><details data-folder="Gaming/"><summary><a href="/gaming/">Gaming</a></summary></details></li><li><details data-folder="Life/"><summary><a href="/life/">Life</a></summary></details></li><li><a href="/about/">About</a></li></ul></nav>
+<main>
+<article>
+<h1>Photo Optimization</h1>
+<p class="meta"><time datetime="2021-05-28">May 28, 2021</time> · <a href="/">Home</a> / <a href="/code/">Code</a></p>
+<p>I recently decided to make a local and second-cloud backup of our digital photos, and decided to see if I could optimize them in the process. I figured our phones would produce decently optimized JPG photos directly, but it turns out that a quick pass with an optimization tool reduced the sizes by half with no difference that I could perceive.</p>
+<p>I researched different tools (TinyPNG.com, TinyJPG.com, ImageMagick, PNGQuant), but it was important to me that the tool wouldn't compress the photos too much, and I have too many photos to review the outputs manually. I finally found <a href="https://github.com/danielgtaylor/jpeg-archive">jpeg-recompress</a>, which saves at multiple quality levels and runs a "human-perceived difference" algorithm to measure the perceived loss. It fits the bill perfectly. I couldn't get it to build, and there wasn't a built Windows executable handy, but <a href="https://github.com/imagemin/jpeg-recompress-bin">another repo</a> has <a href="https://github.com/imagemin/jpeg-recompress-bin/releases">published releases</a> (under vendor/win), or get it <a href="/files/jpeg-recompress-bin-5.1.1.zip">here</a> (MIT license).</p>
+<p>For archive quality, run jpeg-recompress with the default settings. You also want to run it in parallel across multiple threads, and it's worth trimming unwanted metadata from your images. In my case, I want GPS locations and Date Taken, but none of the camera details (exposure time, ISO setting, camera model name). Metadata for my images was 60 KB per image. For my 70,000 images, that's 4 GB of data I don't want.</p>
+<p>I wrote a C# script to handle the threading; rather than publishing as an EXE, this makes it easy for others to alter the behavior and see what it's doing. To run it, install <a href="https://github.com/filipw/dotnet-script">dotnet-script</a>, download <a href="/files/photo-optimize.zip">my photo-optimize zip</a>, open a command prompt, go to the photo-optimizer folder, and run:</p>
+<pre><code>dotnet-script main.csx "[InputRootPath]" "[OutputRootPath]"
+</code></pre>
+<p>How did it do? Overall, my photos were compressed from 212 GB to 114 GB, a 46% reduction. If you have unlimited cloud storage, this may not matter, but if you want to copy from cloud-to-cloud, download a local backup, or otherwise work with your images, it's a nice savings without any clear downside.</p>
+<p>Here are two example images before and after optimization:</p>
+<style>
+ @keyframes first  { 0% { opacity: 1; } 49% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 0; } }
+ @keyframes second { 0% { opacity: 0; } 48% { opacity: 0; } 49% { opacity: 1; } 100% { opacity: 1; } }
+
+ .alternate-container { margin: 1em 0em; display: grid; grid-template-columns: 1fr; }
+ .alternate-container div { grid-row-start: 1; grid-column-start: 1; }
+ .alternate-container div:nth-child(1) { animation: first 2s infinite; }
+ .alternate-container div:nth-child(2) { animation: second 2s infinite; }
+</style>
+<div class="alternate-container">
+    <div>
+        Original [1,394 KB]
+        <img src="/img/desk-original.jpg" />
+    </div>
+    <div>
+        Optimized [804 KB]
+        <img src="/img/desk.jpg" />
+    </div>
+</div>
+<div class="alternate-container">
+    <div>
+        Original [1,314 KB]
+        <img src="/img/landscape-original.jpg" />
+    </div>
+    <div>
+        Optimized [747 KB]
+        <img src="/img/landscape.jpg" />
+    </div>
+</div>
+<p>You can <a href="/files/img.zip">download the sample images</a> if you want to compare them offline.</p>
+<p>And the code:</p>
+<pre><code class="language-c#">#! "netcoreapp2.0"
+#r "nuget: CliWrap, 3.3.2"
+
+// Copyright Scott Louvau, 2021, MIT License
+using System.Threading;
+using CliWrap;
+
+const double MB = 1024 * 1024;
+const double KeepBelowRelativeSize = 0.9;
+
+const string jpegRecompress = @"jpeg-recompress.exe";
+const string exifTool = @"exiftool.exe";
+
+if (Args.Count == 0)
+{
+    Console.WriteLine("Usage: photo-optimize [inputRootFolder] [outputRootFolder?]");
+    return;
+}
+
+string inRootPath = Path.GetFullPath(Args[0]);
+string outRootPath = Path.GetFullPath((Args.Count &gt; 1 ? Args[1] : Path.Combine(inRootPath, "../Out")));
+
+Stopwatch w = Stopwatch.StartNew();
+Console.WriteLine($"Optimizing JPGs under '{inRootPath}' into '{outRootPath}'...");
+
+string[] inputFiles = Directory.GetFiles(inRootPath, "*.jpg", SearchOption.AllDirectories);
+
+long inBytesTotal = 0;
+long outBytesTotal = 0;
+
+Parallel.ForEach(inputFiles, (inFilePath) =&gt; 
+{
+    string pathWithinRoot = inFilePath.Substring(inRootPath.Length + 1);
+    string outFilePath = Path.Combine(outRootPath, pathWithinRoot);
+    Directory.CreateDirectory(Path.GetDirectoryName(outFilePath));
+
+    Cli.Wrap(jpegRecompress).WithArguments(new[] { inFilePath, outFilePath }).ExecuteAsync().Task.Wait();
+
+    long inSizeBytes = new FileInfo(inFilePath).Length;
+    long outSizeBytes = new FileInfo(outFilePath).Length;
+    double sizeRatio = (double)outSizeBytes / (double)inSizeBytes;
+
+    if (sizeRatio &gt; KeepBelowRelativeSize)
+    {
+        File.Copy(inFilePath, outFilePath, true);
+    }
+
+    outSizeBytes = new FileInfo(outFilePath).Length;
+    Console.WriteLine($"{pathWithinRoot}: {inSizeBytes / MB:n2} MB -&gt; {outSizeBytes / MB:n2} MB ({sizeRatio:p0})");
+
+    Interlocked.Add(ref inBytesTotal, inSizeBytes);
+    Interlocked.Add(ref outBytesTotal, outSizeBytes);
+});
+
+Console.WriteLine();
+Console.WriteLine("Removing metadata...");
+Cli.Wrap(exifTool).WithArguments($@"-all= -tagsfromfile @ -gps:all -alldates -Orientation -r ""{outRootPath}"" -overwrite_original").ExecuteAsync().Task.Wait();
+
+Console.WriteLine();
+Console.WriteLine($"Done. Optimized {inputFiles.Length:n0} images ({inBytesTotal / MB:n0} MB -&gt; {outBytesTotal / MB:n0} MB) in {w.Elapsed.TotalSeconds:n0} seconds.");
+
+</code></pre>
+</article>
+<nav class="pager"><a rel="prev" href="/finance/2021/05/26/how-to-invest/"><small>« Previous post</small> How to Invest</a><a rel="next" href="/finance/2021/06/02/how-much-you-need-to-retire/"><small>Next post »</small> How Much You Need to Retire</a></nav>
+</main>
+<footer>
+<p>© 2027 <a href="/">Relentless Optimizer</a>, all code <a href="/LICENSE.txt">MIT License</a> · Incessantly optimizing code, games, and finances.</p>
+<a id="email" href="/about/" aria-label="Email" title="Email"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></a>
+<a href="https://github.com/ScottLouvau" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+<a href="/index.xml" aria-label="RSS" title="RSS"><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a>
+<!-- The address is kept out of the HTML, where scrapers look. -->
+<script>document.querySelector("#email").href = ["mail", "to:", "scottlo", "@", "out", "look", ".", "com"].join("");</script>
+</footer>
+</body>
+</html>

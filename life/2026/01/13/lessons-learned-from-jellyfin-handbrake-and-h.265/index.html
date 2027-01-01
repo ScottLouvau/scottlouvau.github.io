@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lessons Learned from Jellyfin, HandBrake, and H.265 | Relentless Optimizer</title>
+<meta name="description" content="Last year I started a Bluray collection after watching a Linus Tech Tips video about it. I'm frustrated about the rapidly rising cost of streaming services. For 4K ad-free service, between 2019 and 2026, Disney+ went from $7/mo to $19/mo, and Netflix went from $14/mo to $25/mo. On my &quot;ad-free&quot; subscriptions, sometimes I see ads anyway. I've read horror stories about losing &quot;bought&quot; media if the …">
+<link rel="canonical" href="https://relentlessoptimizer.com/life/2026/01/13/lessons-learned-from-jellyfin-handbrake-and-h.265/">
+<meta property="og:title" content="Lessons Learned from Jellyfin, HandBrake, and H.265">
+<meta property="og:description" content="Last year I started a Bluray collection after watching a Linus Tech Tips video about it. I'm frustrated about the rapidly rising cost of streaming services. For 4K ad-free service, between 2019 and 2026, Disney+ went from $7/mo to $19/mo, and Netflix went from $14/mo to $25/mo. On my &quot;ad-free&quot; subscriptions, sometimes I see ads anyway. I've read horror stories about losing &quot;bought&quot; media if the …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://relentlessoptimizer.com/life/2026/01/13/lessons-learned-from-jellyfin-handbrake-and-h.265/">
+<meta property="og:site_name" content="Relentless Optimizer">
+<meta property="article:published_time" content="2026-01-13T00:00:00.000Z">
+<link rel="alternate" type="application/rss+xml" title="Relentless Optimizer" href="/index.xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16">
+<link rel="stylesheet" href="/app/shared/style.css">
+<script src="/app/shared/theme.js"></script>
+<script type="module" src="/app/app.js"></script>
+</head>
+<body class="post">
+<header>
+  <button id="folders" type="button" aria-label="Folders" title="Folders" aria-expanded="false" aria-controls="tree"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg></button>
+  <a href="/">Relentless Optimizer</a>
+  <search><form action="/">
+    <input type="search" name="q" autocomplete="off" aria-label="Search" placeholder="Search this post">
+    <div id="steps">
+      <output></output>
+      <span><button id="previous" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next match" title="Next match (Enter)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></span>
+    </div>
+    <button>Search all posts</button>
+  </form></search>
+  <button id="theme" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+</header>
+<nav id="tree" aria-label="Folders" hidden><ul><li><details data-folder="Code/"><summary><a href="/code/">Code</a></summary></details></li><li><details data-folder="Finance/"><summary><a href="/finance/">Finance</a></summary></details></li><li><details data-folder="Gaming/"><summary><a href="/gaming/">Gaming</a></summary></details></li><li><details data-folder="Life/"><summary><a href="/life/">Life</a></summary></details></li><li><a href="/about/">About</a></li></ul></nav>
+<main>
+<article>
+<h1>Lessons Learned from Jellyfin, HandBrake, and H.265</h1>
+<p class="meta"><time datetime="2026-01-13">January 13, 2026</time> · <a href="/">Home</a> / <a href="/life/">Life</a></p>
+<p>Last year I started a Bluray collection after watching a <a href="https://youtu.be/GdQ5bClEgHg">Linus Tech Tips video</a> about it. I'm frustrated about the <a href="https://www.cabletv.com/news/streaming-service-price-increases">rapidly rising cost of streaming services</a>. For 4K ad-free service, between 2019 and 2026, Disney+ went from <strong>$7/mo</strong> to <strong>$19/mo</strong>, and Netflix went from <strong>$14/mo</strong> to <strong>$25/mo</strong>. On my "ad-free" subscriptions, sometimes I see ads anyway. I've read horror stories about losing "bought" media if the service cancels your account someday.</p>
+<p>I knew I wanted convenience and quality at least as good as streaming. This meant digital copies, easily browseable, that play on my Apple TV. Even though Bluray (non-UHD) discs aren't 4K, the quality looks similar to 4K streaming.</p>
+<p>Here are six months worth of lessons I learned the slow way:</p>
+<h3 id="start-small">Start Small</h3>
+<p>Make sure ripping works and playback looks good before you spend a lot on hardware and content. You can start with just <a href="https://forum.makemkv.com/forum/viewtopic.php?f=16&amp;t=19634">a Bluray drive</a>, <a href="https://makemkv.com/download">MakeMKV ripping software trial</a>, a few Bluray movies, and an old computer running <a href="https://jellyfin.org/downloads/server">Jellyfin media server</a>.</p>
+<h3 id="get-an-hdd-keep-the-originals">Get an HDD, Keep the Originals</h3>
+<p>Watching ripped Blurays as-is is easy, and the video looks great - as good as any 4K stream on my TV. Getting transcoded movies to be small and look good is a lot harder, with <strong>lots</strong> of knobs to play with.</p>
+<p>I bought a 4 TB NVMe drive ($250) originally, planning to transcode down to 5 GB per movie and discard the 30 GB originals. Six months later, I'm still iterating on my settings and not completely happy. My NVMe drive was 3/4 full, so I got a 22 TB HDD (also $250) to ensure I don't have to delete the originals and risk having to redo the ripping work. I should've just gotten the HDD to start with.</p>
+<h3 id="find-a-small-desktop-to-host">Find a Small Desktop to Host</h3>
+<p>I initially ran Jellyfin on an old laptop with the NVMe drive, the Bluray drive, and an Ethernet dongle hanging off of USB ports. It was fragile and sporadically unreliable. I eventually got a MiniPC with built-in ethernet and room to put the NVMe drive inside. Since then, everything has been completely reliable.</p>
+<p>A small used desktop with onboard Ethernet and bays for the Bluray and HDD drives would've been great. Even a ~2020 desktop is more than enough. I don't need hardware transcoding support, because my clients can all natively play my H264 originals or H265 transcodes.</p>
+<h3 id="on-playback">On Playback</h3>
+<h4 id="jellyfin-is-a-great-free-server-to-host-your-media">Jellyfin is a great, free server to host your media.</h4>
+<ul>
+<li>Learn Jellyfin's folder and file naming pattern <strong>before</strong> you start ripping.
+<ul>
+<li>ex: media/Movies/Jurassic Park (1993)/Jurassic Park (1993) - H265v3.mkv</li>
+<li>ex: media/Shows/Adventure Time (2010)/Season 01/Adventure Time (2010) S01E01 - AV1v2.mkv</li>
+</ul></li>
+<li><code>Dashboard &gt; Libraries &gt; Display &gt; Group films into collections</code> will make your library easier to browse.</li>
+<li><code>Dashboard &gt; Users &gt; Viewer &gt; Allow Transcoding = Off</code> to ensure the copy on the server is playing correctly as-is, not being converted to play.</li>
+</ul>
+<h4 id="on-oled-tvs-stutter-occasional-jerky-motion-is-a-problem">On OLED TVs, stutter (occasional jerky motion) is a problem.</h4>
+<ul>
+<li>Settings &gt; Video &gt; Clarity &gt; Motion Smoothing = Smooth (LG TVs) seems to look best.</li>
+<li>Players need to 'Match Content Framerate' (24 Hz) or run at a Refresh Rate of 24 Hz to look as smooth as possible.</li>
+</ul>
+<h4 id="swiftfin-is-a-good-jellyfin-client-for-apple-tv">Swiftfin is a good Jellyfin client for Apple TV.</h4>
+<ul>
+<li>To get Framerate Matching, in Settings:
+<ul>
+<li>Use Native Player = On</li>
+<li>Use fmp4 with HLS = On</li>
+<li>Force Direct Play = On</li>
+</ul></li>
+</ul>
+<h3 id="on-transcoding">On Transcoding</h3>
+<h4 id="h265-is-my-preferred-video-codec">H.265 is my preferred video codec.</h4>
+<ul>
+<li>All of my devices (iPad 9th, iPhone 13, Apple TV 4K, and newer) support hardware decoding for it.</li>
+<li>The encoder is mature, running quickly and getting good quality even for challenging scenes.</li>
+<li>AV1 looks promising, but my devices can't all play it, I struggle to get good quality in dark scenes, and with quality settings high, it's barely smaller than my H265 copies.</li>
+</ul>
+<h4 id="e-ac3-dolby-digital-plus-is-my-preferred-audio-codec">E-AC3 (Dolby Digital Plus) is my preferred audio codec.</h4>
+<ul>
+<li>It supports surround sound (5.1, 7.1).</li>
+<li>It is supported on all of my devices.</li>
+<li>It's much smaller than AC3 (384 kbps for excellent 5.1 audio, vs. 640 kbps AC3)</li>
+<li>You don't also need AAC Stereo. My tablets and phones all play the audio fine with only an E-AC3 5.1 channel stream.</li>
+<li>Bluray Audio is big. AC3, 5.1 channel, 640 kbps uses <strong>575 MB</strong> for two hours - small in a 30 GB Bluray original, huge in a 2-3 GB compact transcode.</li>
+<li>AAC Stereo 128 kbps is all you need for "portable" files for watching on iPads or phones on the go.</li>
+</ul>
+<h4 id="mkv-as-the-container-file-format">MKV as the container file format.</h4>
+<ul>
+<li>Needed to support subtitles that are not 'burned-in' (always on).</li>
+<li>Seems to work with Apple TV and Swiftfin with the 'Native Player' and Framerate Matching, even though <a href="https://github.com/jellyfin/Swiftfin/blob/main/Documentation/players.md">the docs</a> say it shouldn't.</li>
+</ul>
+<h4 id="script-your-transcoding">Script your transcoding.</h4>
+<ul>
+<li><p>You will iterate often on settings. Automate it so it's easy to update your whole library.</p></li>
+<li><p>Use <a href="https://handbrake.fr/downloads.php">HandBrake</a> to experiment.</p>
+<ul>
+<li>The built-in presets are good defaults.</li>
+<li>It's easy to find and adjust settings in the user interface.</li>
+<li>It's easy to get the latest version of HandBrake.
+<ul>
+<li>New AV1 encoding libraries were much, much faster than old ones.</li>
+</ul></li>
+<li>Once your settings are good, make a custom preset, and export it as JSON, then:</li>
+</ul></li>
+<li><p>Automate with <a href="https://handbrake.fr/docs/en/latest/cli/cli-options.html">HandBrakeCLI</a></p></li>
+<li><p>FFMPEG is often recommended, but...</p>
+<ul>
+<li>It’s hard to find arguments, get them right, and combine them successfully for different encoding options.</li>
+<li>It's hard to get recent builds with recent libraries on Ubuntu LTS without breaking stuff.</li>
+</ul></li>
+<li><p>Here's my <a href="/files/transcode-incremental">current transcode-incremental bash script</a>.</p></li>
+</ul>
+<h4 id="test-your-transcoding-first">Test your transcoding first.</h4>
+<ul>
+<li>It is so, so much faster to transcode a 10 minute clip than a whole movie.</li>
+<li>You need short snippets (10-30 seconds) played back-to-back to compare audio and video. Choose a scene with challenging details.</li>
+<li>For video, screenshots of single frames are easiest to compare (note: you'll be pickier than when watching the video).</li>
+<li>Once you see settings you like, objective measures are great for ensuring other content is similar.
+<ul>
+<li><strong>VMAF</strong> seems to correspond well to my assessment of how movies look.</li>
+</ul></li>
+</ul>
+<h4 id="on-settings">On Settings</h4>
+<p>So far, I've settled on:</p>
+<ul>
+<li>Video: H.265, CR 20, Preset Slow. No cropping. SDR (8-bit color).</li>
+<li>Audio: E-AC3 5.1 channel, 384 kbps. No second stereo stream.</li>
+<li>Subtitles: 'Foreign Audio Search' on, and copy all subtitle tracks.</li>
+<li><a href="/files/5SE3v3.json">HandBrake Preset JSON</a></li>
+</ul>
+<p>VMAF scores are around ~95, and movies are around 4.5 GB (3-6 GB) transcoded.</p>
+<p>Portable/Travel Settings:</p>
+<ul>
+<li>Video: H.265, CR <strong>25</strong>, Preset Slow.
+<ul>
+<li>CR 25 is around half the size of CR20</li>
+<li>CR 27 also interesting. ~20% smaller than CR25, VMAF ~90.</li>
+</ul></li>
+<li>Audio: AAC Stereo 128 kbps.</li>
+<li>Subtitles only for your language.</li>
+</ul>
+<p>VMAF scores are around ~92, movies 1-2 GB transcoded.</p>
+<h3 id="on-buying-media">On Buying Media</h3>
+<ul>
+<li>Make a list and keep an eye out. You have to look for deals. It's not as convenient as just renting them for $4 each anytime.</li>
+<li>Blurays (1080p) are much cheaper than UHD Blurays (4K). They are smaller and still look excellent on my TV.</li>
+<li>Collections are much cheaper per movie. (Terminator 1-6 for $15 from Amazon)</li>
+<li>eBay "Choose Your Own Lots", Goodwill stores, and Half Price Books are good sources.</li>
+<li>Amazon collections on sale are sometimes surprisingly cheap.</li>
+</ul>
+<h2 id="conclusions">Conclusions</h2>
+<p>I wish I could say that my "Own Media" setup has perfect playback, my transcoding settings are settled, and my library is complete, but I'm still learning a lot. I'm still tweaking to see perfectly smooth playback like I do from the physical discs in a drive. Video transcoding is much more complicated than music, which I converted to MP3 ages ago and haven't thought about since.</p>
+<p>Still, I'm pleased overall. I'm happy to have many movies and shows that I know I'll always be able to watch. No subscriptions to pay. No ads. Offline copies that never expire. I have the space to start my own photo and file backups and expand into other projects.</p>
+<h2 id="my-stack">My Stack</h2>
+<ul>
+<li><p><a href="https://forum.makemkv.com/forum/viewtopic.php?f=16&amp;t=19634">A compatible Bluray Drive</a></p></li>
+<li><p><a href="https://makemkv.com/download">MakeMKV, for ripping</a></p></li>
+<li><p><a href="https://handbrake.fr/downloads.php">HandBrake, for transcoding</a></p></li>
+<li><p><a href="https://jellyfin.org/downloads/server">Jellyfin, media server</a></p></li>
+<li><p><a href="https://apps.apple.com/us/app/swiftfin/id1604098728">Swiftfin, client app for Apple TV</a></p></li>
+<li><p><a href="https://www.videolan.org/vlc/">VLC, player for other OSes</a></p></li>
+<li><p>My <a href="/files/5SE3v3.json">HandBrakeCLI JSON Preset</a></p></li>
+<li><p>My <a href="/files/transcode-incremental">transcode-incremental bash script</a></p></li>
+</ul>
+<h2 id="handbrakeffmpeg-cheat-sheet">HandBrake/FFMPEG Cheat Sheet</h2>
+<pre><code># HandBrakeCLI: Transcode using a JSON Preset File
+#    &amp;&gt; to redirect all output except encoding progress.
+HandBrakeCLI 
+	--preset-import-file "$handBrakePresetJsonFilePath" -Z "$handBrakePresetName" \
+	--quality $quality --encoder-preset $preset \
+	-i "$inFilePath" -o "$outFilePath" \
+	&amp;&gt; "$outdir/CR$quality P$preset.log"
+
+# FFMPEG: Compute VMAF Score of clip
+#    outFilePath MUST BE FIRST to compute correctly.
+#    `-r 24` and `setpts` needed to compare the same frames consistently.
+#    `-an -sn` to exclude audio and subtitles (a bit faster?).
+#    n_threads=12 to parallelize.
+#    n_subsample=6 to check every 6th frame (~4 per sec, ~2x faster)
+#    log_fmt=csv:log_path=... to log VMAF of each analyzed frame
+#      Can plot and check for minimums to compare screenshots.
+ffmpeg 
+	-r 24 -i "$outFilePath" -r 24 -i "$inFilePath" \
+	-an -sn -map 0:V -map 1:V \
+	-lavfi "[0:v]setpts=PTS-STARTPTS[dist];[1:v]setpts=PTS-STARTPTS[ref];[dist][ref]libvmaf=n_threads=12:n_subsample=6:log_fmt=csv:log_path=$vmafLogFolderPath/$fileName.csv" \
+	-f null - &amp;&gt; "$outdir/VMAF CR$quality P$preset.log"
+
+# FFMPEG: Extract Clip for Testing
+#    `-ss` is start time (00:05:00 is five minutes after video start)
+#    `-to` is end time (15m after start; 10m clip)
+ffmpeg -ss 00:05:00 -to 00:15:00 -i "$inFilePath" -c:s copy -c copy "$outClipPath"
+
+# FFMPEG: Extract frame screenshot by exact 0-based frame number (slow)
+#    NOTE: JPG shows details that PNG didn't have
+#    -qscale:v 2 to request very high quality image (need screenshot not to be compressed again)
+#    -vframes 1 to get one frame; `-vframes 24 Frame_%04d.jpg` to get 24 frame images.
+ffmpeg -i "$inFilePath$" \
+	-vf "format=yuv420p,setpts=PTS-STARTPTS,select=eq(n\,$frameNumber)" \
+	-qscale:v 2 -vframes 1 $outScreenShotPath.jpg
+
+# FFMPEG: Extract frame screenshot by seconds into video (fast, may be inexact)
+#    -ss must be *before* -i to seek quickly.
+#    $secondsIntoClipFloat is $frameNumber / 23.976. (ex: 132822 / 23.975 = 5529.7897)
+ffmpeg -ss $secondsIntoClipFloat -i "$inFilePath$" \
+	-vf "format=yuv420p" 
+	-qscale:v 2 -vframes 1 $outScreenShotPath.jpg
+</code></pre>
+</article>
+<nav class="pager"><a rel="prev" href="/life/2025/10/07/travel-loadout-in-a-12l-daypack/"><small>« Previous post</small> Travel Loadout in a 12L Daypack</a><a rel="next" href="/life/2026/02/26/perfect-sleep-score-on-a-camping-pad/"><small>Next post »</small> Perfect sleep score - on a camping pad?</a></nav>
+</main>
+<footer>
+<p>© 2027 <a href="/">Relentless Optimizer</a>, all code <a href="/LICENSE.txt">MIT License</a> · Incessantly optimizing code, games, and finances.</p>
+<a id="email" href="/about/" aria-label="Email" title="Email"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></a>
+<a href="https://github.com/ScottLouvau" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+<a href="/index.xml" aria-label="RSS" title="RSS"><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a>
+<!-- The address is kept out of the HTML, where scrapers look. -->
+<script>document.querySelector("#email").href = ["mail", "to:", "scottlo", "@", "out", "look", ".", "com"].join("");</script>
+</footer>
+</body>
+</html>

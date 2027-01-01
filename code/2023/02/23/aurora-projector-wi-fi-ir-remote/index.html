@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Projector Wi-Fi IR Remote | Relentless Optimizer</title>
+<meta name="description" content="Editor's Note: This is the first guest post from my wife, Darinee! Our neighbor gave the kids a couple of light projectors for Christmas, a galaxy one and an aurora one. They project red, green, blue, and white lights to the ceiling in very organic ways. They're very cool! I have since conscripted the aurora projector for the living room. The projector came with a remote control to adjust …">
+<link rel="canonical" href="https://relentlessoptimizer.com/code/2023/02/23/aurora-projector-wi-fi-ir-remote/">
+<meta property="og:title" content="Aurora Projector Wi-Fi IR Remote">
+<meta property="og:description" content="Editor's Note: This is the first guest post from my wife, Darinee! Our neighbor gave the kids a couple of light projectors for Christmas, a galaxy one and an aurora one. They project red, green, blue, and white lights to the ceiling in very organic ways. They're very cool! I have since conscripted the aurora projector for the living room. The projector came with a remote control to adjust …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://relentlessoptimizer.com/code/2023/02/23/aurora-projector-wi-fi-ir-remote/">
+<meta property="og:site_name" content="Relentless Optimizer">
+<meta property="og:image" content="https://relentlessoptimizer.com/img/aurora-galaxy-lights.jpg">
+<meta property="article:published_time" content="2023-02-23T00:00:00.000Z">
+<link rel="alternate" type="application/rss+xml" title="Relentless Optimizer" href="/index.xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16">
+<link rel="stylesheet" href="/app/shared/style.css">
+<script src="/app/shared/theme.js"></script>
+<script type="module" src="/app/app.js"></script>
+</head>
+<body class="post">
+<header>
+  <button id="folders" type="button" aria-label="Folders" title="Folders" aria-expanded="false" aria-controls="tree"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg></button>
+  <a href="/">Relentless Optimizer</a>
+  <search><form action="/">
+    <input type="search" name="q" autocomplete="off" aria-label="Search" placeholder="Search this post">
+    <div id="steps">
+      <output></output>
+      <span><button id="previous" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next match" title="Next match (Enter)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></span>
+    </div>
+    <button>Search all posts</button>
+  </form></search>
+  <button id="theme" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+</header>
+<nav id="tree" aria-label="Folders" hidden><ul><li><details data-folder="Code/"><summary><a href="/code/">Code</a></summary></details></li><li><details data-folder="Finance/"><summary><a href="/finance/">Finance</a></summary></details></li><li><details data-folder="Gaming/"><summary><a href="/gaming/">Gaming</a></summary></details></li><li><details data-folder="Life/"><summary><a href="/life/">Life</a></summary></details></li><li><a href="/about/">About</a></li></ul></nav>
+<main>
+<article>
+<h1>Aurora Projector Wi-Fi IR Remote</h1>
+<p class="meta"><time datetime="2023-02-23">February 23, 2023</time> · <a href="/">Home</a> / <a href="/code/">Code</a> · Darinee Louvau</p>
+<p><em>Editor's Note: This is the first guest post from my wife, Darinee!</em></p>
+<p>Our neighbor gave the kids a couple of light projectors for Christmas, a galaxy one and an aurora one.  They project red, green, blue, and white lights to the ceiling in very organic ways.  They're very cool!  I have since conscripted the aurora projector for the living room.  The projector came with a remote control to adjust things like color, speed, and the stars.  However, who wants another IR remote to store and keep track of?  Not me!  So, I created a WiFi IR remote which I connected with Home Assistant so I can control the projector from anywhere.</p>
+<p><img src="/img/aurora-galaxy-lights.jpg" alt="Aurora and Galaxy lights" loading="lazy"></p>
+<p><img src="/img/base-unit-and-remote.jpg" alt="Base Unit and Remote" loading="lazy"></p>
+<h2 id="reading-the-codes">Reading the Codes</h2>
+<p>The first thing to do was figure out what kind of remote it was - IR (infrared) or RF (radio).  Since both frequencies are outside visible range, you can't just look at it when you press the button.  But, many phone cameras can <a href="https://www.quora.com/Can-your-phone-camera-see-infrared-light">"see" IR</a>, which may not be good if you're trying to create amazing phone pictures without unintentional interferences, but great for this purpose. And in fact the aurora remote is an IR remote.</p>
+<p><img src="/img/quora-ir-visible-from-phone-camera.jpg" alt="Source: Quora" loading="lazy"></p>
+<p>Next, I needed to figure out what codes are that the remote sends.</p>
+<p>I used a D1 Mini (clone) module which uses the ESP8266 microcontroller which I flashed with <a href="https://tasmota.github.io/docs/">Tasmota</a>.  Tasmota is an open-source firmware used for controlling ESP8266- and ESP32-based microcontrollers.  It also supports integration with a home automation hub without the use of an external cloud service.  It provides a web UI to assign functions to pins and can communicate over MQTT.</p>
+<p>I had an IR receiver module, so all I had to do was hook it up to one of the pins and assign in the Tasmota configuration.</p>
+<p><img src="/img/ir-reader.jpg" alt="IR Receiver Circuit" loading="lazy"><br>
+<img src="/img/tasmota-irrecv.png" alt="IRrecv Tasmota config" loading="lazy"></p>
+<p>Then I simply pointed the remote at it and pressed each button.  Tasmota logs each command in its Console, which I recorded.  Underneath it uses the <a href="https://github.com/crankyoldgit/IRremoteESP8266">IRremoteESP8266 library</a> which is the same library I would use anyway if I had written the firmware myself.</p>
+<p><img src="/img/ir-codes.png" alt="IR Codes" loading="lazy"></p>
+<h2 id="prototype-ir-blaster">Prototype IR Blaster</h2>
+<p>With codes in hand, now I needed to send the IR signals to the base unit itself.  I did this by hooking up an <a href="https://smile.amazon.com/Gikfun-Digital-Receiver-Transmitter-Arduino/dp/B0816P2545/ref=sr_1_4">IR transmitter</a> to my D1 mini and configured it appropriately in Tasmota.</p>
+<p><img src="/img/ir-transmitter-and-base.jpg" alt="IR transmitter next to base" loading="lazy"></p>
+<p>Then I issued Tasmota commands via its Console to have it send codes.  It worked, hooray!</p>
+<pre><code>IRSend {"Protocol":"NEC","Bits":32,"Data":"0x00FFA25D"}
+</code></pre>
+<p><img src="/img/tasmota-irsend-command.png" alt="Sending IR messages via Console" loading="lazy"></p>
+<h2 id="home-assistant-configuration">Home Assistant Configuration</h2>
+<p>At this point, I wanted to see it working end-to-end via Home Assistant, which is what we use to control our home's smart devices without an external cloud service dependency.  To do this, I first enabled MQTT on the D1 Mini, which is how secure communications can happen between HA and Tasmota devices.  Then I created a new Dashboard in HA which issues MQTT messages when you press the buttons.  Tasmota receives the MQTT messages and sends the appropriate payload with the IR transmitter.</p>
+<p><img src="/img/ha-mqtt-configuration.png" alt="HA MQTT button configuration" loading="lazy"></p>
+<h2 id="final-ir-blaster-integration-within-the-base-unit">Final IR Blaster (Integration within the Base Unit)</h2>
+<p>So, it was working end-to-end, but it looked sloppy and required an extra USB cable for power -- was there a way I could make this look cleaner?  I figured I could open up the machine and see if I can find a way to integrate the blaster more seeamlessly.  There were four enclosure screws hidden under the rubber foot pads, and there was lots of space inside to embed the D1 Mini and transmitter.</p>
+<p><img src="/img/base-unit-open.jpg" alt="There's so much room for activities!" loading="lazy"></p>
+<p>For power, I wanted 5V that would be on whenever the unit was plugged in, which I found right in the middle of the main PCB.  How convenient!</p>
+<p><img src="/img/base-unit-5v-gnd.jpg" alt="5V and GND terminals" loading="lazy"></p>
+<p>I hooked up to that power and stuck the IR transmitter close by to the receiver.  And, since I had the unit opened already, I snuck in a bluetooth connection NFC tag.  So now if you want to connect to the unit via bluetooth, all you have to do is scan your phone near the side.</p>
+<p><img src="/img/ir-blaster.jpg" alt="D1 mini and IR transmitter embedded in base unit" loading="lazy"></p>
+<p>Finally, I put it back together, and it looks just like the stock projector - just smarter inside. 🎉</p>
+<p>Side notes:</p>
+<ul>
+<li>For space reasons, I wanted to use an ESP-12F module, which is simply the core ESP8266 chip, but it needs 3.3V, so you have to add a regulator to convert from 5V.  It also requires additional circuitry to boot (a few pulldown and pullup resistors).  Ultimately in the end it was easier to stick the full D1 Mini inside, as there was plenty of room anyway.</li>
+<li>The range for the IR transmitter module I used really sucks.  In fact, Tasmota themselves recommend against it, per their <a href="https://tasmota.github.io/docs/IR-Remote/">IR Remote</a> documentation.  This actually led me down a huge troubleshooting path because I thought something was broken - turns out it was just not close enough and pointing in the right direction.</li>
+<li>The transmitter module has 3 pins but you only need to hook up DATA and GND.</li>
+<li>Home Assistant doesn't know the "state" of the unit; it is merely telling the IR remote to send signals.  Maybe some time in the future, I'll find a signal pin on the board that will tell me whether the unit is on or not and reflect that in HA.  Or, I'll just hook up the whole unit to a smart USB A outlet.... that is an upcoming project. :)</li>
+</ul>
+</article>
+<nav class="pager"><a rel="prev" href="/code/2022/08/10/how-to-performance-optimize-existing-code/"><small>« Previous post</small> How to Performance Optimize Existing Code</a><a rel="next" href="/code/2023/03/23/diy-wireguard-setup/"><small>Next post »</small> DIY Wireguard Setup</a></nav>
+</main>
+<footer>
+<p>© 2027 <a href="/">Relentless Optimizer</a>, all code <a href="/LICENSE.txt">MIT License</a> · Incessantly optimizing code, games, and finances.</p>
+<a id="email" href="/about/" aria-label="Email" title="Email"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></a>
+<a href="https://github.com/ScottLouvau" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+<a href="/index.xml" aria-label="RSS" title="RSS"><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a>
+<!-- The address is kept out of the HTML, where scrapers look. -->
+<script>document.querySelector("#email").href = ["mail", "to:", "scottlo", "@", "out", "look", ".", "com"].join("");</script>
+</footer>
+</body>
+</html>

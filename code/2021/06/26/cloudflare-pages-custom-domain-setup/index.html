@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudFlare Pages Custom Domain Setup | Relentless Optimizer</title>
+<meta name="description" content="This blog is hosted on CloudFlare Pages with CloudFlare-managed DNS, and I finally have DNS resolution working fully. The documentation was confusing and incomplete - here is what I needed to know. Buy Your Custom Domain Early CloudFlare provides DNS hosting and domain management, but you can't (currently) buy a domain from them initially. I had to buy my domain via domain.com, wait 60 days so …">
+<link rel="canonical" href="https://relentlessoptimizer.com/code/2021/06/26/cloudflare-pages-custom-domain-setup/">
+<meta property="og:title" content="CloudFlare Pages Custom Domain Setup">
+<meta property="og:description" content="This blog is hosted on CloudFlare Pages with CloudFlare-managed DNS, and I finally have DNS resolution working fully. The documentation was confusing and incomplete - here is what I needed to know. Buy Your Custom Domain Early CloudFlare provides DNS hosting and domain management, but you can't (currently) buy a domain from them initially. I had to buy my domain via domain.com, wait 60 days so …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://relentlessoptimizer.com/code/2021/06/26/cloudflare-pages-custom-domain-setup/">
+<meta property="og:site_name" content="Relentless Optimizer">
+<meta property="og:image" content="https://relentlessoptimizer.com/img/cloudflare-pages-custom-domain.png">
+<meta property="article:published_time" content="2021-06-26T00:00:00.000Z">
+<link rel="alternate" type="application/rss+xml" title="Relentless Optimizer" href="/index.xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16">
+<link rel="stylesheet" href="/app/shared/style.css">
+<script src="/app/shared/theme.js"></script>
+<script type="module" src="/app/app.js"></script>
+</head>
+<body class="post">
+<header>
+  <button id="folders" type="button" aria-label="Folders" title="Folders" aria-expanded="false" aria-controls="tree"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg></button>
+  <a href="/">Relentless Optimizer</a>
+  <search><form action="/">
+    <input type="search" name="q" autocomplete="off" aria-label="Search" placeholder="Search this post">
+    <div id="steps">
+      <output></output>
+      <span><button id="previous" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next match" title="Next match (Enter)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></span>
+    </div>
+    <button>Search all posts</button>
+  </form></search>
+  <button id="theme" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+</header>
+<nav id="tree" aria-label="Folders" hidden><ul><li><details data-folder="Code/"><summary><a href="/code/">Code</a></summary></details></li><li><details data-folder="Finance/"><summary><a href="/finance/">Finance</a></summary></details></li><li><details data-folder="Gaming/"><summary><a href="/gaming/">Gaming</a></summary></details></li><li><details data-folder="Life/"><summary><a href="/life/">Life</a></summary></details></li><li><a href="/about/">About</a></li></ul></nav>
+<main>
+<article>
+<h1>CloudFlare Pages Custom Domain Setup</h1>
+<p class="meta"><time datetime="2021-06-26">June 26, 2021</time> · <a href="/">Home</a> / <a href="/code/">Code</a></p>
+<p>This blog is hosted on CloudFlare Pages with CloudFlare-managed DNS, and I finally have DNS resolution working fully. The documentation was confusing and incomplete - here is what I needed to know.</p>
+<h2 id="buy-your-custom-domain-early">Buy Your Custom Domain Early</h2>
+<p>CloudFlare provides DNS hosting and domain management, but you can't (currently) buy a domain from them initially. I had to buy my domain via domain.com, wait <strong>60 days</strong> so that it could be transferred, and then go to CloudFlare to have them take over DNS management.</p>
+<p>CloudFlare Pages requires CloudFlare DNS management for custom domains, so I had to host on GitHub Pages for the first 60 days.</p>
+<h2 id="cloudflare-configuration">CloudFlare Configuration</h2>
+<p>You need DNS entries and you need CloudFlare Pages to know the custom domain names for resolution to fully work. You also want <strong>both</strong> the apex domain (relentlessoptimizer.com) and www (<a href="https://www.relentlessoptimizer.com">www.relentlessoptimizer.com</a>) to resolve to the website.</p>
+<p>CloudFlare Pages has a "wizard-like" setup process which will do both pieces of configuration, so:</p>
+<ol>
+<li>Log in to CloudFlare.</li>
+<li>Select "Pages" on the right side navigation.</li>
+<li>Select the name of your CloudFlare Pages Site.</li>
+<li>Select "Custom domains".</li>
+<li>Select "Set up a custom domain" and follow the steps.</li>
+<li>Do this for both your apex domain and "www" (relentlessoptimizer.com, <a href="https://www.relentlessoptimizer.com">www.relentlessoptimizer.com</a>).</li>
+<li>Wait a while and test the name resolution.</li>
+</ol>
+<p><img src="/img/cloudflare-pages-custom-domain.png" alt="CloudFlare Pages Configuration" loading="lazy"></p>
+<h2 id="why-cloudflare-pages">Why CloudFlare Pages?</h2>
+<p>I wanted to host on CloudFlare Pages instead of GitHub Pages mostly because:</p>
+<ul>
+<li><p>CloudFlare offers unlimited bandwidth (vs 100 GB), even in the free tier</p></li>
+<li><p>CloudFlare provides basic no-JS analytics</p></li>
+</ul>
+<p>In my brief page performance testing, it looks like CloudFlare provides slightly lower latency globally than GitHub Pages, though they both seem to have globally distributed by site (so it won't take seconds to load in Australia, for example).</p>
+<h2 id="minor-gotchas">Minor Gotchas</h2>
+<p>I want to briefly call out a few other problems I ran into setting up the site.</p>
+<p>This blog uses Hugo and is hosted in a GitHub repository. You can get GitHub Pages or CloudFlare Pages to build a Hugo site for you, but the version of Hugo that CloudFlare Pages uses was too old. I ended up setting up a GitHub Action to do the Hugo build and publish the outputs to a branch, and then I deploy to CloudFlare Pages with no build action from that branch.</p>
+<p>Also, CloudFlare Pages offers some analytics, but it looks like they don't keep anything longer than 28 days and they aren't really geared to show views per post (just the top few URLs). I'm trying to build my own simple analytics using my Raspberry Pi. More on that in another post.</p>
+</article>
+<nav class="pager"><a rel="prev" href="/finance/2021/06/09/how-we-kept-the-same-budget-for-eight-years/"><small>« Previous post</small> How We Kept The Same Budget for Eight Years</a><a rel="next" href="/finance/2021/07/16/how-much-stock-vs-bonds/"><small>Next post »</small> How Much Stock vs Bonds</a></nav>
+</main>
+<footer>
+<p>© 2027 <a href="/">Relentless Optimizer</a>, all code <a href="/LICENSE.txt">MIT License</a> · Incessantly optimizing code, games, and finances.</p>
+<a id="email" href="/about/" aria-label="Email" title="Email"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></a>
+<a href="https://github.com/ScottLouvau" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+<a href="/index.xml" aria-label="RSS" title="RSS"><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a>
+<!-- The address is kept out of the HTML, where scrapers look. -->
+<script>document.querySelector("#email").href = ["mail", "to:", "scottlo", "@", "out", "look", ".", "com"].join("");</script>
+</footer>
+</body>
+</html>
