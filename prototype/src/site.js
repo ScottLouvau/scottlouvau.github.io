@@ -102,7 +102,7 @@ export function route(posts, pathname) {
   if (base === "/" || list.length) {
     const start = (page - 1) * PAGE;
     if (+page === 1 || (page > 0 && start < list.length)) {
-      return { type: "list", base, page: +page, items: list.slice(start, start + PAGE), more: list.length > start + PAGE,
+      return { type: "list", base, page: +page, items: list.slice(start, start + PAGE), all: list, from: start, more: list.length > start + PAGE,
         title: base === "/" ? null : index?.title ?? section[0].toUpperCase() + section.slice(1) };
     }
   }

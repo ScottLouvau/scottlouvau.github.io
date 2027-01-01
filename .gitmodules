@@ -1,0 +1,3 @@
+[submodule "phrase-search"]
+	path = phrase-search
+	url = https://github.com/ScottLouvau/phrase-search.git

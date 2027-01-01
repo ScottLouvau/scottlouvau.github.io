@@ -1,6 +1,6 @@
 # Context for a new conversation
 
-Written by Claude and updated 2026-12-30. Read README.md first for commands,
+Written by Claude and updated 2026-12-31. Read README.md first for commands,
 structure and measurements. Check anything here against the code before relying
 on it.
 
@@ -30,7 +30,7 @@ Verified on 2026-12-30, against a Hugo 0.155 build made that evening:
   an empty tbody.
 - `npm run check`: all 69 static pages are identical to the ones the browser draws.
   Search, history, themes, no JavaScript and 404 also passed in Chromium.
-- `markdown.js` passes 509 of the 652 CommonMark examples, including all 132 for
+- `markdown.js`, now in phrase-search, passes 509 of the 652 CommonMark examples, including all 132 for
   emphasis. Most of the rest use reference links or odd HTML. Random input of up
   to 40 pieces took at most 5 ms.
 
@@ -64,9 +64,9 @@ on a Mac's case-insensitive disk.
 
 - **ZIP instead of the context model.** 74 KB larger, but it skips 0.6 s of
   decoding, so it is ready sooner even at 1.6 Mbps. It also suits the no-build
-  mode. The context model and SIMD scanner are in commit d1a6353 and belong in
-  subtitle-search.
-- **Our own Markdown renderer.** 5.4 KB after Brotli against marked's 22 KB, no
+  mode. The context model and SIMD scanner are in commit d1a6353. The context
+  model is now in phrase-search.
+- **Our own Markdown renderer**, in phrase-search. 5.4 KB after Brotli against marked's 22 KB, no
   dependency, and Obsidian links are part of it. It returns a string so that the
   build and the browser share it.
 - **files.json in the ZIP** lists where a post's files are, only for links the
@@ -77,8 +77,9 @@ on a Mac's case-insensitive disk.
 - **Search on the main thread.** A few milliseconds at most, and it avoids
   results arriving out of order.
 - **Raw HTML in posts is trusted**, as in Hugo with `unsafe: true`.
-- `raw-search.js` is a copy from subtitle-search and mirrors that project's Rust
-  ranking, so prefer fixing it there and copying it again.
+- **Shared code is a submodule**, phrase-search, which also has the Rust index, the
+  Markdown site and the Obsidian plugin. They all rank the same, and a test there
+  checks it. Keep what only this blog needs in src/.
 
 ## Known gaps
 
@@ -115,8 +116,8 @@ Agreed with Scott on 2026-12-30. See the order of work for progress.
   the best one. The empty box says "Search this post". A button beside it, or a
   link under the results, offers "Search all posts" for the same words.
 - **Search on a listing covers everything.**
-- **A result links to `post/?q=words`**, and the post runs its own search from
-  that. This replaces `find`, `match` and the jump links.
+- **A result's title links to `post/?q=words`**, which marks the words, and a snippet
+  adds `&at=` with its place in the Markdown, which opens the post there. This replaces `find`, `match` and the jump links.
 - **Navigation API** for links once the ZIP has loaded. Without it, links open the
   static pages, so no fallback code is needed.
 - **CSS Custom Highlight API** for highlights, instead of splitting text nodes.

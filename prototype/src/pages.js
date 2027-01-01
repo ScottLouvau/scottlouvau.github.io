@@ -1,6 +1,6 @@
 // The contents of <main> for each kind of page, as HTML. The build writes them
 // into files and the browser draws the same thing when it follows a link.
-import { escape, markdown } from "./markdown.js";
+import { escape, markdown } from "./shared/markdown.js";
 import { fileUrl, find, minutes, neighbors, NAME, refs, summary } from "./site.js";
 
 const day = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
@@ -33,7 +33,7 @@ export function content(page, posts) {
   return page.type === "list" ? list(page) : post(page.post, posts);
 }
 export function title(page) {
-  const own = !page ? "Page not found" : page.type === "post" ? page.post.title : page.title;
+  const own = !page ? "Page not found" : page.type === "post" ? page.post.title : page.query ?? page.title;
   return own ? `${own} | ${NAME}` : NAME;
 }
 export const placeholder = page => page?.type === "post" ? "Search this post" : "Search";

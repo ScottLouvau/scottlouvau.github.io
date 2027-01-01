@@ -8,7 +8,7 @@
 %meta%
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="16x16">
-<link rel="stylesheet" href="/app/style.css">
+<link rel="stylesheet" href="/app/shared/style.css">
 <script>try { document.documentElement.style.colorScheme = localStorage.getItem("pref-theme") ?? ""; } catch {}</script>
 <script type="module" src="/app/app.js"></script>
 %preload%
@@ -19,7 +19,11 @@
   <button id="theme" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <search><form action="/">
     <input type="search" name="q" autocomplete="off" aria-label="Search" placeholder="%search%">
-    <output></output>
+    <div id="steps">
+      <output></output>
+      <span><button id="previous" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next match" title="Next match (Enter)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></span>
+    </div>
     <button>Search all posts</button>
   </form></search>
   <nav><a href="/about/">About</a> <a href="/code/">Code</a> <a href="/finance/">Finance</a> <a href="/gaming/">Gaming</a> <a href="/life/">Life</a> <a href="/retire-early/">Retire Early</a></nav>

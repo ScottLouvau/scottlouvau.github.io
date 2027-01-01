@@ -9,6 +9,10 @@ two of the checks use. It does not affect the Hugo build or the live site.
 Starting a new conversation with Claude? Ask it to read [CONTEXT.md](CONTEXT.md)
 first. It has the plan.
 
+The search, results, Markdown renderer and styles come from
+[phrase-search](https://github.com/ScottLouvau/phrase-search), a submodule at the top of
+this repo. After cloning, run `git submodule update --init`.
+
 ```sh
 npm run build      # ../content and ../static to dist/
 npm run serve      # http://localhost:3966/
@@ -53,13 +57,18 @@ top folder, then by name anywhere. Raw HTML such as `<img src>` is not.
 - `page.html` is the page around the content, and `pages.js` makes the content. The
   browser uses `pages.js` too, and the check confirms that both give the same HTML.
 - `site.js` handles front matter, addresses, summaries, paging and finding notes.
-- `markdown.js` turns Markdown into an HTML string.
-- `app.js` runs on every page: theme, email link and the search box.
-- `find.js` searches the text on the page and marks matches with the CSS Custom
-  Highlight API. It loads on first use.
-- `blog.js` loads the ZIP, shows results and takes over links with the Navigation
-  API. It runs on listings, and on a post reached from another page here.
-- `search.js` and `raw-search.js` rank passages. `snippet.js` renders them.
+- `app.js` runs on every page. It has the email link and starts the shared code.
+- `blog.js` loads the ZIP and tells the shared code how to search and draw posts. It
+  loads on listings, and on a post reached from another page here.
+- `shared` links to phrase-search/core/web, and the build copies it to app/shared.
+  `app.js` there has the theme, search box and links, `views.js` lists and results,
+  `find.js` matches on the page, `snippet.js` passages, and `search.js` ranking.
+
+Listings add more posts as you scroll. The pages behind them, such as /page/2/, are for
+search engines and browsers without JavaScript.
+
+Change the shared code in phrase-search and push it. Then
+`git -C phrase-search pull origin main` here and commit the new version.
 
 In a post, Enter and Shift+Enter move between matches. `/` goes to the search box.
 
@@ -88,10 +97,10 @@ After Brotli, without images. Code is as written, not minified.
 | | Bytes |
 | --- | ---: |
 | ZIP of 57 pages | 174995 |
-| All code and style | 19445 |
-| Home page, with the ZIP and all code | 196849 |
-| Longest C# post opened directly | 12836 |
-| A page's HTML, median | 2861 |
+| All code and style | 27634 |
+| Home page, with the ZIP and all code | 205038 |
+| Longest C# post opened directly | 15479 |
+| A page's HTML, median | 2940 |
 
 In Chromium with an empty cache at 1.6 Mbps and 300 ms, pages show in 0.7 s. The home
-page has the whole blog ready to search in 1.9 s.
+page has the whole blog ready to search in 1.8 s.

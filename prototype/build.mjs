@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { escape, markdown } from "./src/markdown.js";
+import { escape, markdown } from "./src/shared/markdown.js";
 import { body, content as mainOf, placeholder, title } from "./src/pages.js";
 import * as site from "./src/site.js";
 import { unzip } from "./src/zip.js";
@@ -136,8 +136,9 @@ export function addresses(posts) {
 }
 
 // Listings need the whole blog, so start on it before the code asks.
-const preload = [...["blog", "find", "markdown", "pages", "raw-search", "search", "site", "snippet", "zip"].map(name => `<link rel="modulepreload" href="/app/${name}.js">`),
-  '<link rel="preload" href="/blog.zip" as="fetch" crossorigin>'].join("\n");
+const preload = ['<link rel="preload" href="/blog.zip" as="fetch" crossorigin>',
+  ...["blog", "pages", "site", "zip", ...["app", "find", "markdown", "raw-search", "search", "snippet", "views", "words"].map(name => `shared/${name}`)]
+    .map(name => `<link rel="modulepreload" href="/app/${name}.js">`)].join("\n");
 const template = fs.readFileSync(path.join(src, "page.html"), "utf8");
 export function render(page, posts, url) {
   const post = page?.type === "post" ? page.post : null, main = mainOf(page, posts);
@@ -187,7 +188,7 @@ export async function build(content, out, { files = true, statics } = {}) {
   write("robots.txt", `User-agent: *\nDisallow:\nSitemap: ${site.ORIGIN}/sitemap.xml\n`);
   write("_redirects", posts.flatMap(p => p.aliases.filter(a => a[0] === "/").map(a => `${a} ${p.url} 301\n`)).join(""));
   write("blog.zip", blog);
-  const code = fs.readdirSync(src).filter(f => /\.(js|css)$/.test(f));
+  const code = [src, path.join(src, "shared")].flatMap(dir => fs.readdirSync(dir).filter(f => /\.(js|css)$/.test(f)).map(f => path.relative(src, path.join(dir, f))));
   for (const name of code) write(`app/${name}`, fs.readFileSync(path.join(src, name)));
 
   const sizes = Object.fromEntries(code.map(name => [name, br(fs.readFileSync(path.join(src, name)))]));

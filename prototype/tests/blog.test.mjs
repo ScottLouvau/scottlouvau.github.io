@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { build, check, load, media, zip } from "../build.mjs";
-import { headingId, markdown } from "../src/markdown.js";
+import { headingId, markdown } from "../src/shared/markdown.js";
 import { body } from "../src/pages.js";
 import { find, frontMatter, minutes, neighbors, order, post, refs, route, slug, summary } from "../src/site.js";
 import { unzip } from "../src/zip.js";

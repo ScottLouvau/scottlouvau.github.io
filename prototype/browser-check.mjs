@@ -17,7 +17,7 @@ const open = async (options = {}) => {
   page.on("pageerror", e => errors.push(`${page.url()} ${e.message}`));
   return page;
 };
-const ready = page => page.waitForFunction(() => performance.getEntriesByName("blog-ready").length);
+const ready = page => page.waitForFunction(() => performance.getEntriesByName("site-ready").length);
 const fetched = page => page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.endsWith("/blog.zip")));
 try {
   const page = await open(), missing = new Set();
@@ -26,10 +26,13 @@ try {
   await page.evaluate(() => { window.same = true; });
   for (const url of pages) {
     const found = await page.evaluate(async url => {
-      const doc = new DOMParser().parseFromString(await (await fetch(url)).text(), "text/html"), main = doc.querySelector("main").innerHTML.trim();
+      const doc = new DOMParser().parseFromString(await (await fetch(url)).text(), "text/html"), main = doc.querySelector("main");
+      // Scrolling takes the place of links to more pages.
+      if (doc.body.className === "list") doc.querySelector(".pager")?.remove();
       if (url !== location.pathname) await navigation.navigate(url).finished;
       const clean = html => html.replace(/ (style|class)=""/g, "");
-      return { same: clean(document.querySelector("main").innerHTML.trim()) === clean(main) && document.title === doc.title && document.body.className === doc.body.className,
+      const built = clean(main.innerHTML.trim()), drawn = clean(document.querySelector("main").innerHTML.trim());
+      return { same: (doc.body.className === "list" ? drawn.startsWith(built) : drawn === built) && document.title === doc.title && document.body.className === doc.body.className,
         anchors: [...document.querySelectorAll("main a[href^='#']")].map(a => a.hash).filter(h => !document.getElementById(decodeURIComponent(h.slice(1)))),
         links: [...document.querySelectorAll("main a[href], main img, main source, main video[src]")].map(e => e.href || e.src)
           .filter(u => u.startsWith(location.origin)).map(u => decodeURIComponent(new URL(u).pathname)) };
@@ -52,7 +55,7 @@ try {
   assert.ok(page.url().endsWith("/?q=best%20time"));
   await page.evaluate(() => scrollTo(0, 500));
   const results = await page.locator("main h2").allTextContents();
-  const link = page.locator("main h2 a").nth(2);
+  const link = page.locator("main article").nth(2).locator(".snippet").first();
   await link.click();
   await page.waitForFunction(() => document.querySelector("output").value);
   assert.ok(await page.evaluate(() => {
@@ -61,7 +64,14 @@ try {
   }));
   await page.goBack();
   await page.waitForFunction(() => document.body.className === "list" && scrollY > 300);
-  assert.deepEqual([await page.inputValue("input"), await page.locator("main h2").allTextContents()], ["best time", results]);
+  assert.equal(await page.inputValue("input"), "best time");
+  assert.deepEqual((await page.locator("main h2").allTextContents()).slice(0, results.length), results);
+
+  // Every post is on the home page, a batch at a time.
+  await page.goto(home);
+  await ready(page);
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.waitForFunction(() => document.querySelectorAll("main article").length > 40);
 
   // One post on its own does not fetch the blog. Search it, then everything.
   const one = await open();
@@ -109,7 +119,7 @@ try {
     await slow.goto(home + url);
     if (url === "/") await ready(slow);
     await slow.waitForFunction(() => performance.getEntriesByName("first-contentful-paint").length);
-    const [paint, all, bytes] = await slow.evaluate(() => [performance.getEntriesByName("first-contentful-paint")[0]?.startTime, performance.getEntriesByName("blog-ready")[0]?.startTime,
+    const [paint, all, bytes] = await slow.evaluate(() => [performance.getEntriesByName("first-contentful-paint")[0]?.startTime, performance.getEntriesByName("site-ready")[0]?.startTime,
       [...performance.getEntriesByType("resource"), performance.getEntriesByType("navigation")[0]].filter(r => !/\.(png|jpe?g|webp|ico|svg)$/.test(r.name)).reduce((n, r) => n + r.encodedBodySize, 0)]);
     console.log(`1.6 Mbps, 300 ms: ${url} shown in ${paint?.toFixed(0)} ms${all ? `, blog ready in ${all.toFixed(0)} ms` : ""}, ${bytes} bytes without images`);
   }
