@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# Push to 'release' branch to release.
+git push origin main:release
+
+# Preview:
+#  - Push to 'main' 
+#  - Built by GitHub into 'preview' branch
+#  - https://preview.scottlouvau-github-io.pages.dev/
+
+# Production:
+#  - Push to 'release'
+#  - Built by GitHub into 'gh-pages' branch
+#  - https://relentlessoptimizer.com
