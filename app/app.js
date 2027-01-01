@@ -1,4 +1,4 @@
-// A blog, searched without an index. All of it is in one ZIP, which loads when it is first
+// A blog, searched without an index. All of it is in one compressed file, which loads when it is first
 // needed. shared/app.js has the search box, results and links.
 import { start } from "./shared/app.js";
 

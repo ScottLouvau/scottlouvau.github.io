@@ -1,22 +1,20 @@
 // The whole blog in memory, for searching it and following links at once.
 import { branch, content, entry, lines, PREVIEWS, preview, title } from "./pages.js";
+import { unpack } from "./pack.js";
 import { frequencyGroups, prepareQuery } from "./shared/raw-search.js";
 import { search } from "./shared/search.js";
 import { searchable, searchableNote } from "./shared/words.js";
 import { order, post, published, route } from "./site.js";
-import { unzip } from "./zip.js";
 
-/** Load the ZIP. Returns what shared/app.js needs from a site. */
+/** Load the blog. Returns what shared/app.js needs from a site. */
 export async function open() {
-  const response = await fetch("/blog.zip");
+  const response = await fetch("/blog.bin");
   if (!response.ok) throw new Error(`${response.status} for ${response.url}`);
-  const files = await unzip(await response.arrayBuffer(), name => /\.(md|json)$/.test(name));
-  // What the build knows and the posts do not say.
-  const { name: blog, files: places } = JSON.parse(files.find(f => f.name === "blog.json").source);
+  // `places` has the files that the addresses in a post do not lead to.
+  const { name: blog, files: places, posts: sources } = await unpack(await response.arrayBuffer());
   // Newest first, which also settles ties.
-  const posts = files
-    .filter(f => f.name.endsWith(".md"))
-    .map(({ name, source }) => {
+  const posts = sources
+    .map(([name, source]) => {
       const p = { ...post(name, source), files: places[name] };
       return {
         ...p,
