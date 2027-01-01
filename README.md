@@ -23,7 +23,7 @@ This needs Node 22, and nothing to install.
 git clone --recurse-submodules https://github.com/ScottLouvau/scottlouvau.github.io.git
 cd scottlouvau.github.io
 npm run build      # dist/
-npm run corpus     # only dist/blog.zip, after editing posts
+npm run corpus     # only dist/blog.bin, after editing posts
 npm run serve      # http://localhost:3966/
 npm run addresses  # after a build, check that no address of the live site is gone
 ```
