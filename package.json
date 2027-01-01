@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "node phrase-search/web-markdown-zip/build.mjs .",
+    "corpus": "node phrase-search/web-markdown-zip/build.mjs corpus .",
+    "addresses": "node phrase-search/web-markdown-zip/build.mjs addresses .",
+    "serve": "node phrase-search/web-markdown-zip/serve.mjs dist"
+  }
+}

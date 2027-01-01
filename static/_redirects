@@ -180,3 +180,10 @@
 /pacifica/circuit/images/walkthrough/05.PiLedTest.jpg /img/05.PiLedTest.jpg 301
 /pacifica/circuit/images/walkthrough/BreadboardWorking.mp4 /files/BreadboardWorking.mp4 301
 /pacifica/circuit/images/walkthrough/QuickDemo.mp4 /files/QuickDemo.mp4 301
+/pacifica/ /life/pacifica/ 301
+/page/* / 301
+/tags/* / 301
+/categories/* / 301
+/series/* / 301
+/:section/page/* /:section/ 301
+/:section/index.xml /index.xml 301
