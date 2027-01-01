@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs ../content dist ../static",
+    "corpus": "node build.mjs corpus ../content dist/blog.zip",
     "serve": "node serve.mjs dist",
     "check": "node browser-check.mjs dist",
     "compare": "node compare.mjs ../content reference",

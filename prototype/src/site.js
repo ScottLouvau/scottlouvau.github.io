@@ -1,5 +1,5 @@
 // What the build and the browser both need to know about the content folder.
-// Follows ../config.yml and the PaperModMe theme. Update both together.
+// Follows what the Hugo site did, so that addresses stay the same.
 export const NAME = "Relentless Optimizer", DESCRIPTION = "Incessantly optimizing code, games, and finances.";
 export const ORIGIN = "https://relentlessoptimizer.com";
 const PAGE = 10;
@@ -28,20 +28,24 @@ export const slug = title => title.toLowerCase().replace(/[^\p{L}\p{N}\s._-]/gu,
 function address(path, meta) {
   if (meta.url) return meta.url.replace(/\/*$/, "/");
   const parts = path.replace(/(^|\/)_?index\.md$/, "").replace(/\.md$/, "").split("/");
-  const day = SECTIONS.includes(parts[0]) && /^(\d{4})-(\d\d)-(\d\d)/.exec(meta.date ?? "");
-  return "/" + (day ? [parts[0], ...day.slice(1), slug(meta.title)] : parts.map(slug)).join("/") + "/";
+  const day = SECTIONS.includes(slug(parts[0])) && /^(\d{4})-(\d\d)-(\d\d)/.exec(meta.date ?? "");
+  return "/" + (day ? [slug(parts[0]), ...day.slice(1), slug(meta.title)] : parts.map(slug)).join("/") + "/";
 }
 
 export function post(path, source) {
   const { meta, body } = frontMatter(source);
   // Without a title, use the name of the file, or of the folder for an index.
   meta.title ||= path.replace(/\/_?index\.md$|\.md$/, "").split("/").at(-1);
+  // The folder it is listed in. A post with a folder of its own is in the one above.
+  const folder = path.replace(/(^|\/)([^/]+\/index|[^/]+)\.md$/, "");
+  const index = /(^|\/)_index\.md$/.test(path);
   return {
     path, body, title: meta.title, url: address(path, meta),
     time: meta.date ? Date.parse(/T/.test(meta.date) ? meta.date + "Z" : meta.date) : null,
     author: meta.author ?? AUTHOR, aliases: [meta.aliases ?? []].flat(), draft: meta.draft === "true",
-    section: path.includes("/") && !meta.url ? path.split("/")[0] : null,
-    list: /(^|\/)_index\.md$/.test(path),
+    // _index.md is about its folder. With text it is the page of the folder, and
+    // without any it only gives the list of posts a title and an address.
+    folder, index, list: index && !body.trim(),
   };
 }
 
@@ -91,19 +95,29 @@ export function fileUrl(p, src) {
   return pathname + search + hash;
 }
 
-const main = p => SECTIONS.includes(p.section) && !p.list;
+// The home page has every post with a date, so not pages such as About.
+const main = p => p.time !== null && !p.index;
+/** Folders with posts in them or below, as { path, title, url, page }, where `page` is the text of an _index.md. */
+export function folders(posts) {
+  const paths = new Set();
+  for (const p of posts) for (let f = p.folder; f; f = f.slice(0, Math.max(0, f.lastIndexOf("/")))) paths.add(f);
+  return [...paths].sort().map(path => {
+    const index = posts.find(p => p.index && p.folder === path);
+    return { path, title: index?.title ?? path.split("/").at(-1), url: index?.url ?? "/" + path.split("/").map(slug).join("/") + "/", page: index && !index.list ? index : null };
+  });
+}
 export function route(posts, pathname) {
   const path = pathname.replace(/\/*$/, "/");
   const [, base, page] = /^(.*\/)page\/(\d+)\/$/.exec(path) ?? [null, path, "1"];
-  const section = /^\/([^/]+)\/$/.exec(base)?.[1];
-  const index = posts.find(p => p.list && p.url === base);
+  const folder = base === "/" ? null : folders(posts).find(f => f.url === base && !f.page);
+  // A folder lists what is in the folders below it too.
   const list = base === "/" ? posts.filter(main)
-    : posts.filter(p => p.section === section && !p.list);
+    : folder ? posts.filter(p => !p.index && `${p.folder}/`.startsWith(`${folder.path}/`)) : [];
   if (base === "/" || list.length) {
     const start = (page - 1) * PAGE;
     if (+page === 1 || (page > 0 && start < list.length)) {
       return { type: "list", base, page: +page, items: list.slice(start, start + PAGE), all: list, from: start, more: list.length > start + PAGE,
-        title: base === "/" ? null : index?.title ?? section[0].toUpperCase() + section.slice(1) };
+        title: folder?.title ?? null };
     }
   }
   const match = posts.find(p => !p.list && (p.url === path || p.aliases.some(a => a === path)));

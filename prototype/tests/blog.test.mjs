@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { build, check, load, media, zip } from "../build.mjs";
+import { build, check, corpus, load, media, zip } from "../build.mjs";
 import { headingId, markdown } from "../src/shared/markdown.js";
 import { body } from "../src/pages.js";
-import { find, frontMatter, minutes, neighbors, order, post, refs, route, slug, summary } from "../src/site.js";
+import { find, folders, frontMatter, minutes, neighbors, order, post, refs, route, slug, summary } from "../src/site.js";
 import { unzip } from "../src/zip.js";
 
 const page = (title, extra = "", body = "Text.\n") => `---\ntitle: "${title}"\n${extra}---\n\n${body}`;
@@ -37,8 +37,8 @@ test("front matter", () => {
 });
 
 test("routes, neighbors and refs", () => {
-  const posts = [...Array.from({ length: 12 }, (_, i) => post(`code/p${i}/index.md`, page(`P${i}`, `date: 2021-01-${10 + i}\n`))),
-    post("about.md", page("About")), post("van/_index.md", page("The Van")), post("van/a/index.md", page("A", 'aliases:\n- "/old/"\n'))].sort(order);
+  const posts = [...Array.from({ length: 12 }, (_, i) => post(`Code/p${i}/index.md`, page(`P${i}`, `date: 2021-01-${10 + i}\n`))),
+    post("about.md", page("About")), post("van/_index.md", page("The Van", "", "")), post("van/a/index.md", page("A", 'aliases:\n- "/old/"\n'))].sort(order);
   assert.deepEqual([route(posts, "/").items.length, route(posts, "/").more], [10, true]);
   assert.deepEqual(route(posts, "/page/2/").items.map(p => p.title), ["P1", "P0"]);
   assert.equal(route(posts, "/page/3/"), null);
@@ -113,13 +113,42 @@ test("notes with any name, and shared folders of files", t => {
   const posts = load(root), { publish, missing } = media(root, posts), [second, best, loose] = posts;
   assert.deepEqual([best.title, best.url, loose.title, loose.url], ["My Best Post", "/gaming/2024/05/07/my-best-post/", "Loose Note", "/loose-note/"]);
   assert.deepEqual([...publish.keys()].sort(), ["/files/a.pdf", "/gaming/near.png", "/img/b c.png", "/img/cat.jpg", "/img/dog.webp"]);
-  assert.deepEqual([...missing], ["gaming/Second.md: gone.png"]);
+  assert.deepEqual([...missing.keys()], ["gaming/Second.md: gone.png"]);
   const targets = p => [...body(p, posts).matchAll(/(?:src|href)="([^"]*)"/g)].map(m => m[1]);
   assert.deepEqual(targets(best), ["/img/cat.jpg", "/img/b%20c.png", "/img/dog.webp", "/files/a.pdf", second.url, "/gaming/near.png"]);
   assert.deepEqual(targets(second).slice(0, 3), [best.url, best.url, best.url]);
   // Only what the browser could not work out goes into the ZIP.
   assert.deepEqual(best.files, { "cat.jpg": "/img/cat.jpg", "img/dog.webp": "/img/dog.webp" });
-  assert.deepEqual(check(posts, publish), ["gaming/Second.md: no published note called Nowhere", "gaming/Second.md: <byte> is not HTML. Write \\<byte\\> to show it."]);
+  assert.deepEqual(check(posts, url => url !== "/files/none.zip"), ["gaming/Second.md: no published note called Nowhere", "gaming/Second.md: <byte> is not HTML. Write \\<byte\\> to show it."]);
+});
+
+test("folders, and pages for them", () => {
+  const posts = [post("Money/Retire Early/_index.md", page("How To", 'url: "/retire-early/"\n')), post("Money/Retire Early/Save.md", page("Save", "date: 2021-01-02\n")),
+    post("Life/Van/_index.md", page("The Van", 'url: "/van/"\n', "")), post("Life/Van/Bed.md", page("Bed")), post("Life/Walk.md", page("Walk", "date: 2021-01-01\n"))].sort(order);
+  assert.deepEqual(folders(posts).map(f => [f.path, f.title, f.url, Boolean(f.page)]), [["Life", "Life", "/life/", false], ["Life/Van", "The Van", "/van/", false],
+    ["Money", "Money", "/money/", false], ["Money/Retire Early", "How To", "/retire-early/", true]]);
+  const titles = url => route(posts, url).items.map(p => p.title);
+  // Pages without a date are in their folder but not on the home page.
+  assert.deepEqual([titles("/"), titles("/life/"), titles("/van/"), titles("/money/")], [["Save", "Walk"], ["Walk", "Bed"], ["Bed"], ["Save"]]);
+  assert.equal(route(posts, "/retire-early/").type, "post");
+  assert.equal(find(posts, "Retire Early").url, "/retire-early/");
+});
+
+test("files used in raw HTML or without an extension", async t => {
+  const root = folder(t, {
+    "content/Code/A.md": page("A", "date: 2021-01-01\n", "[script](files/run) [about](/b/) [gone](/files/gone.zip) [static](/app/)\n\n<video controls>\n<source src=\"/files/a%20b.mp4\" type='video/mp4' />\n</video>\n\n<img src='../../../../../img/c.png'>\n\n`<img src=\"/img/d.png\">`"),
+    "content/B.md": page("B"), "content/files/run": "x", "content/files/a b.mp4": "x", "content/img/c.png": "x", "content/img/d.png": "x",
+    "static/app/index.html": "x", "static/files/kept.zip": "x", "static/_redirects": "/old.png /img/c.png 301" });
+  const content = path.join(root, "content"), statics = path.join(root, "static"), out = path.join(root, "out");
+  const report = await build(content, out, { statics });
+  assert.deepEqual(report.problems, ["Code/A.md: nothing at /files/gone.zip"]);
+  assert.deepEqual(["files/run", "files/a b.mp4", "img/c.png", "img/d.png", "files/kept.zip"].map(f => fs.existsSync(path.join(out, f))), [true, true, true, false, true]);
+  assert.equal(fs.readFileSync(path.join(out, "_redirects"), "utf8"), "/old.png /img/c.png 301\n");
+  assert.deepEqual((await corpus(content)).blog, fs.readFileSync(path.join(out, "blog.zip")));
+  // The same address for two different files is a mistake.
+  fs.mkdirSync(path.join(statics, "img"));
+  fs.writeFileSync(path.join(statics, "img/c.png"), "other");
+  await assert.rejects(build(content, out, { statics }), /\/img\/c.png is in both/);
 });
 
 test("ZIP files", async () => {
@@ -133,7 +162,7 @@ test("ZIP files", async () => {
 
 test("Markdown", () => {
   const cases = {
-    "a **b _c_** `d*` ~~e~~\nf  \ng": "<p>a <strong>b <em>c</em></strong> <code>d*</code> <del>e</del>\nf<br>\ng</p>",
+    "a **b _c_** `d*` ~~e~~\nf  \ng": "<p>a <strong>b <em>c</em></strong> <code>d*</code> <del>e</del><br>\nf<br>\ng</p>",
     "2 * 3 * 4, snake_case_name, \\*x\\*, AT&T &amp; 1 < 2": "<p>2 * 3 * 4, snake_case_name, *x*, AT&amp;T &amp; 1 &lt; 2</p>",
     "a Span\\<byte\\> and <b>c</b>": "<p>a Span&lt;byte&gt; and <b>c</b></p>",
     "- a\n  - b\n- [x] c": '<ul>\n<li>a\n<ul>\n<li>b</li>\n</ul></li>\n<li><input type="checkbox" disabled checked> c</li>\n</ul>',

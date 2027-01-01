@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kingdom Rush Automation | Relentless Optimizer</title>
+<meta name="description" content="A syntax for Kingdom Rush game plans, an animator to show them, and an AI scanner to transcribe them from video.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!-- The blog's styles, which its build writes here. -->
+<link rel="stylesheet" href="/app/shared/style.css">
+<script src="/app/shared/theme.js"></script>
+</head>
+<body class="post">
+<header><a href="/">Relentless Optimizer</a></header>
+<main>
+<article>
+<nav class="crumbs"><a href="/">Home</a></nav>
+<h1>Kingdom Rush Automation</h1>
+<p>I love Kingdom Rush, so I built a syntax for transcribing games, an animator to efficiently show a game plan, and an AI Scanner to transcribe my games from video recordings.</p>
+<ul>
+<li><a href="help/#kingdom-rush-syntax">Syntax Guide</a></li>
+<li><a href="maps/">Labelled Maps</a></li>
+<li><a href="animate">Plan Animator</a></li>
+<li><a href="scan/">AI Game Scanner</a></li>
+<li><a href="maps/">Current Walkthroughs</a></li>
+<li><a href="help/">Full Help</a></li>
+<li><a href="https://github.com/ScottLouvau/kingdomrush">GitHub Repo</a></li>
+</ul>
+<h2 id="map-names-gold-restrictions">Map Names, Gold, Restrictions</h2>
+<p>Restrictions:<br>
+'u' and Upgrade Level; absent if Upgrade Level 5 allowed (everything).<br>
+'H' for no heroes.<br>
+No: 'R'angers, 'P'aladins, 'S'orcerers, 'T'eslas.</p>
+<table>
+<thead>
+<tr><th>Level</th><th>Name</th><th>Campaign</th><th>Heroic</th><th>Iron</th><th>Restrictions</th></tr>
+</thead>
+<tbody>
+<tr><td>L1</td><td>Southport</td><td>265</td><td>170</td><td>265</td><td>u1, H, R, S</td></tr>
+<tr><td>L2</td><td>The Outskirts</td><td>220</td><td>250</td><td>220</td><td>u2, H, P</td></tr>
+<tr><td>L3</td><td>Pagras</td><td>300</td><td>310</td><td>510</td><td>u2, H, T</td></tr>
+<tr><td>L4</td><td>Twin River Pass</td><td>520</td><td>600</td><td>1,200</td><td>u2, H, S, T</td></tr>
+<tr><td>L5</td><td>Silveroak Forest</td><td>700</td><td>1,000</td><td>1,500</td><td>u3, H, P</td></tr>
+<tr><td>L6</td><td>The Citadel</td><td>700</td><td>1,200</td><td>800</td><td>u3, H, R, S, T</td></tr>
+<tr><td>L7</td><td>Coldstep Mines</td><td>700</td><td>1,000</td><td>1,200</td><td>u3, H, P, T</td></tr>
+<tr><td>L8</td><td>Icewind Pass</td><td>800</td><td>1,100</td><td>1,200</td><td>u4, H, R, S</td></tr>
+<tr><td>L9</td><td>Stormcloud Temple</td><td>800</td><td>2,000</td><td>2,400</td><td>u4, H, R, P, T</td></tr>
+<tr><td>L10</td><td>The Wastes</td><td>800</td><td>1,800</td><td>2,200</td><td>u4, T</td></tr>
+<tr><td>L11</td><td>Forsaken Valley</td><td>1,300</td><td>2,100</td><td>2,600</td><td>R, T</td></tr>
+<tr><td>L12</td><td>The Dark Tower</td><td>1,300</td><td>1,600</td><td>2,800</td><td>T</td></tr>
+<tr><td>L13</td><td>Sarelgaz's Lair</td><td>800</td><td>1,400</td><td>1,400</td><td>S, T</td></tr>
+<tr><td>L14</td><td>Ruins of Acaroth</td><td>600</td><td>2,000</td><td>1,600</td><td>R, P</td></tr>
+<tr><td>L15</td><td>Rotten Forest</td><td>800</td><td>1,000</td><td>800</td><td>R, T</td></tr>
+<tr><td>L16</td><td>Hushwood</td><td>500</td><td>1,250</td><td>1,300</td><td>R, S</td></tr>
+<tr><td>L17</td><td>Bandit's Lair</td><td>800</td><td>1,500</td><td>1,800</td><td>S, T</td></tr>
+<tr><td>L18</td><td>Glacial Heights</td><td>600</td><td>1,500</td><td>1,800</td><td>R, S</td></tr>
+<tr><td>L19</td><td>Ha'Kraj Plateau</td><td>1,000</td><td>1,900</td><td>2,200</td><td>P, S</td></tr>
+<tr><td>L20</td><td>Pit of Fire</td><td>1,200</td><td>1,900</td><td>2,700</td><td>S</td></tr>
+<tr><td>L21</td><td>Pandaemonium</td><td>900</td><td>2,200</td><td>3,500</td><td>T</td></tr>
+<tr><td>L22</td><td>Fungal Forest</td><td>1,000</td><td>1,700</td><td>3,500</td><td>R, T</td></tr>
+<tr><td>L23</td><td>Rotwick</td><td>750</td><td>1,450</td><td>500</td><td>P, T</td></tr>
+<tr><td>L24</td><td>Ancient Necropolis</td><td>900</td><td>1,100</td><td>2,700</td><td>R, S</td></tr>
+<tr><td>L25</td><td>Nightfang Swale</td><td>1,100</td><td>1,500</td><td>1,500</td><td>R, P</td></tr>
+<tr><td>L26</td><td>Castle Blackburn</td><td>1,250</td><td>1,100</td><td>1,620</td><td>R, T</td></tr>
+</tbody>
+</table>
+</article>
+</main>
+</body>
+</html>

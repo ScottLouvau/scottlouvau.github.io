@@ -1,7 +1,7 @@
 // The contents of <main> for each kind of page, as HTML. The build writes them
 // into files and the browser draws the same thing when it follows a link.
 import { escape, markdown } from "./shared/markdown.js";
-import { fileUrl, find, minutes, neighbors, NAME, refs, summary } from "./site.js";
+import { fileUrl, find, folders, minutes, neighbors, NAME, refs, summary } from "./site.js";
 
 const day = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
@@ -11,7 +11,9 @@ export function byline(p) {
   const date = p.time && `<time datetime="${new Date(p.time).toISOString().slice(0, 10)}">${day.format(p.time)}</time>`;
   return `<p class="meta">${[date, `${minutes(p.body)} min`, escape(p.author)].filter(Boolean).join(" · ")}</p>`;
 }
-const crumbs = section => `<nav class="crumbs"><a href="/">Home</a>${section ? ` » <a href="/${section}/">${section[0].toUpperCase() + section.slice(1)}</a>` : ""}</nav>`;
+// Links to the folders that a page is in. The page of a folder is not in itself.
+const crumbs = (p, posts) => `<nav class="crumbs">${['<a href="/">Home</a>', ...(p ? folders(posts) : [])
+  .filter(f => `${p.folder}/`.startsWith(`${f.path}/`) && f.url !== p.url).map(f => `<a href="${f.url}">${escape(f.title)}</a>`)].join(" » ")}</nav>`;
 const pager = (before, after) => before || after ? `<nav class="pager">${before ?? ""}${after ?? ""}</nav>` : "";
 
 function list({ base, page, items, more, title }) {
@@ -23,7 +25,7 @@ function list({ base, page, items, more, title }) {
 function post(p, posts) {
   const { older, newer } = neighbors(posts, p);
   const link = (p, rel, text) => p && `<a rel="${rel}" href="${p.url}"><small>${text}</small> ${escape(p.title)}</a>`;
-  return `<article>\n${crumbs(p.section)}\n<h1>${escape(p.title)}</h1>\n${byline(p)}\n${body(p, posts)}\n</article>\n` +
+  return `<article>\n${crumbs(p, posts)}\n<h1>${escape(p.title)}</h1>\n${byline(p)}\n${body(p, posts)}\n</article>\n` +
     pager(link(older, "prev", "« Previous post"), link(newer, "next", "Next post »"));
 }
 

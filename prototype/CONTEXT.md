@@ -20,7 +20,12 @@ easy to understand.
 Steps 1 to 5 of the [plan](#plan) are done, and most of 6. What is left is
 deployment. The first prototype is in commit d1a6353.
 
-Verified on 2026-12-30, against a Hugo 0.155 build made that evening:
+On 2027-01-01 the content moved to its new layout, which README.md describes. All 55
+pages kept their address and text. Since then reference/ and the two compare scripts
+differ from content/ on purpose, as in line breaks, and Hugo cannot build `main`.
+What was verified before that:
+
+On 2026-12-30, against a Hugo 0.155 build made that evening:
 
 - `npm run compare`: no differences in 263 checks of addresses, order, titles,
   reading times and summaries.
@@ -51,14 +56,11 @@ on a Mac's case-insensitive disk.
   `fancySummary.html`, which counts words in the HTML, so each link adds one.
 - `ref` paths ignore case. One post refers to `Win95-on-DOSBox`.
 - ../static is copied as it is: /LICENSE.txt, the About photo,
-  favicons, and separate apps under /KR, /math, /wordle-analyze and /image. The
-  client leaves links to those alone.
-- One draft exists, gaming/2021/2022-01-01-kingdom-rush. It is already readable
-  in the public repo but is not on the site.
-- `files/photo-optimizer.zip` in code/2021/2021-05-28-photo-optimization has no file,
-  here or apparently on the live site. Scott is looking for it. `144_60M.TDT` in
-  gaming/2021/2021-03-12-return-to-simtower was missing too, but the build finds the
-  file of that name in the simtower-max-tower post and links to that.
+  favicons, and separate apps under /KR, /math and /image. The
+  client leaves links to those alone. /KR/ and /KR/help/ were Markdown until
+  2027-01-01 and are now plain HTML there, without search.
+- Files that no post uses are in ../static/img and ../static/files, so that they stay on
+  the site.
 
 ## Decisions and why
 
@@ -85,11 +87,28 @@ on a Mac's case-insensitive disk.
 
 - Images have no width and height, so a page can shift as they load. The build could
   read the sizes.
-- Notes at the top of the content folder have no section, so they are not listed.
+- Notes at the top of the content folder are not listed until the folder pane is done.
 - No links beside headings, which the Hugo theme had on hover.
 - No syntax highlighting.
   The live site's monokai colors are hard to read on its light background, so
   copying them as they are is not ideal.
+
+## Next: one frontend with the Markdown site
+
+Agreed with Scott on 2027-01-01. Build it in phrase-search/core/web, for both sites.
+
+- The header of the Markdown site: folder icon, title, wide search box, theme. The links
+  to sections go. The folder pane starts closed on every page.
+- The top level of the pane is in each page, about 0.1 KB. The rest needs the ZIP.
+- Under titles only the date and folder, on both sites. Name an author only if the front
+  matter does.
+- Formatted previews. `opening` in snippet.js trims them with the DOM, which the build
+  does not have, so it has to work on HTML as text.
+- Shared code cannot assume that an address follows the folders. `folders` in site.js has
+  the address of each.
+- Only the blog has a footer, and links to the previous and next post.
+
+Then the GitHub Action, without Hugo and config.yml, and a preview deployment.
 
 ## Plan
 

@@ -10,7 +10,10 @@ const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript", css: "t
 export function serve(folder, port = 3966) {
   const root = path.resolve(folder), redirects = new Map();
   const list = path.join(root, "_redirects");
-  if (fs.existsSync(list)) for (const line of fs.readFileSync(list, "utf8").split("\n")) redirects.set(...line.split(" "));
+  if (fs.existsSync(list)) for (const line of fs.readFileSync(list, "utf8").split("\n").filter(Boolean)) {
+    const [from, to] = line.split(" ");
+    redirects.set(decodeURI(from), to);
+  }
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, "http://x"), name = decodeURIComponent(url.pathname);
     const stat = file => fs.statSync(file, { throwIfNoEntry: false });
