@@ -6,7 +6,7 @@ import { start } from "./shared/app.js";
 document.querySelector("#email").href = ["mail", "to:", "scottlo", "@", "out", "look", ".", "com"].join("");
 
 const site = {
-  labels: { post: "Search this post", list: "Search" },
+  labels: { post: "Search this post", list: "Search all posts" },
   drawn: true,
   // Someone who opens one post does not need the whole blog, but someone who
   // came from another page here probably does.

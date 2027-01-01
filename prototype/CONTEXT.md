@@ -87,28 +87,22 @@ on a Mac's case-insensitive disk.
 
 - Images have no width and height, so a page can shift as they load. The build could
   read the sizes.
-- Notes at the top of the content folder are not listed until the folder pane is done.
 - No links beside headings, which the Hugo theme had on hover.
 - No syntax highlighting.
   The live site's monokai colors are hard to read on its light background, so
   copying them as they are is not ideal.
 
-## Next: one frontend with the Markdown site
+## One frontend with the Markdown site
 
-Agreed with Scott on 2027-01-01. Build it in phrase-search/core/web, for both sites.
+Done on 2027-01-01. The header, folder pane, page markup, previews and folder lookup are in
+phrase-search/core/web for both sites. What only the blog has is the ZIP, addresses with
+dates, the footer, links to the previous and next post, and the build.
 
-- The header of the Markdown site: folder icon, title, wide search box, theme. The links
-  to sections go. The folder pane starts closed on every page.
-- The top level of the pane is in each page, about 0.1 KB. The rest needs the ZIP.
-- Under titles only the date and folder, on both sites. Name an author only if the front
-  matter does.
-- Formatted previews. `opening` in snippet.js trims them with the DOM, which the build
-  does not have, so it has to work on HTML as text.
-- Shared code cannot assume that an address follows the folders. `folders` in site.js has
-  the address of each.
-- Only the blog has a footer, and links to the previous and next post.
+- The pane starts closed on every page, so that people see recent posts first.
+- Previews are trimmed as text in preview.js, since the build has no DOM.
+- Neither site shows a reading time.
 
-Then the GitHub Action, without Hugo and config.yml, and a preview deployment.
+Next is the GitHub Action, without Hugo and config.yml, and a preview deployment.
 
 ## Plan
 

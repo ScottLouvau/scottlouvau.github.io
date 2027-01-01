@@ -77,13 +77,18 @@ stops the build.
 - `build.mjs` writes the pages, ZIP, sitemap, redirects and 404 page.
 - `page.html` is the page around the content, and `pages.js` makes the content. The
   browser uses `pages.js` too, and the check confirms that both give the same HTML.
-- `site.js` handles front matter, addresses, summaries, paging and finding notes.
+- `site.js` handles front matter, addresses, paging and descriptions for search engines.
 - `app.js` runs on every page. It has the email link and starts the shared code.
 - `blog.js` loads the ZIP and tells the shared code how to search and draw posts. It
   loads on listings, and on a post reached from another page here.
 - `shared` links to phrase-search/core/web, and the build copies it to app/shared.
-  `app.js` there has the theme, search box and links, `views.js` lists and results,
-  `find.js` matches on the page, `snippet.js` passages, and `search.js` ranking.
+  `app.js` there has the theme, search box and links, `tree.js` the folder pane, `views.js`
+  lists and results, `find.js` matches on the page, `snippet.js` passages, and `search.js`
+  ranking. The build uses `markdown.js`, `pages.js`, `preview.js` and `library.js` too.
+
+The folder pane starts closed. Each page has its top level, and opening it loads the ZIP for
+the rest. Without JavaScript the top level shows as links. The line under a title names an
+author only if `author:` is in the front matter.
 
 Listings add more posts as you scroll. The pages behind them, such as /page/2/, are for
 search engines and browsers without JavaScript.
@@ -115,10 +120,10 @@ After Brotli, without images. Code is as written, not minified.
 | | Bytes |
 | --- | ---: |
 | ZIP of 56 pages | 171062 |
-| All code and style | 32629 |
-| Home page, with the ZIP and all code | 206097 |
-| Longest C# post opened directly | 15882 |
-| A page's HTML, median | 2940 |
+| All code and style | 38463 |
+| Home page, with the ZIP and all code | 211968 |
+| Longest C# post opened directly | 16844 |
+| A page's HTML, median | 3270 |
 
 In Chromium with an empty cache at 1.6 Mbps and 300 ms, pages show in 0.7 s. The home
 page has the whole blog ready to search in 1.8 s.

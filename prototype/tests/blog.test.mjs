@@ -5,10 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import { build, check, corpus, load, media, zip } from "../build.mjs";
 import { headingId, markdown } from "../src/shared/markdown.js";
-import { body } from "../src/pages.js";
-import { find, folders, frontMatter, minutes, neighbors, order, post, refs, route, slug, summary } from "../src/site.js";
+import { body, branch, content, preview } from "../src/pages.js";
+import { frontMatter, libraryOf, neighbors, order, post, refs, route, slug, summary } from "../src/site.js";
 import { unzip } from "../src/zip.js";
 
+const find = (posts, name, from = { folder: "" }) => libraryOf(posts).find(from, name);
 const page = (title, extra = "", body = "Text.\n") => `---\ntitle: "${title}"\n${extra}---\n\n${body}`;
 
 test("addresses match Hugo", () => {
@@ -48,18 +49,17 @@ test("routes, neighbors and refs", () => {
   assert.equal(route(posts, "/files/x.zip"), null);
   const p5 = posts.find(p => p.title === "P5");
   assert.deepEqual([neighbors(posts, p5).older.title, neighbors(posts, p5).newer.title], ["P4", "P6"]);
-  for (const name of ["Code/P5", "p5", "code/p5/index.md", "../p5/index"]) assert.equal(find(posts, name), p5, name);
+  for (const name of ["Code/P5", "p5", "code/p5/index.md", "../code/p5/index"]) assert.equal(find(posts, name), p5, name);
+  assert.equal(find(posts, "./p5", p5), p5);
   assert.equal(find(posts, "The Van").url, "/van/");
   assert.equal(find(posts, "none"), undefined);
 });
 
-test("summaries and reading time", () => {
+test("summaries", () => {
   assert.equal(summary('## H\n\n| a |\n\n![x](y)\n\nSee [the "code"]({{< ref "a" >}}) **now**.\n\nMore'), 'See the "code" now.');
   assert.equal(summary("*An _odd_ note*, 2 * 3 * 4"), "An odd note, 2 * 3 * 4");
   const long = "[a](b) " + "word ".repeat(70);
   assert.equal(summary(long).split(" ").length, 59);
-  assert.equal(minutes("| word | - |\n".repeat(213)), 1);
-  assert.equal(minutes("word ".repeat(214)), 2);
 });
 
 function folder(t, files) {
@@ -125,13 +125,29 @@ test("notes with any name, and shared folders of files", t => {
 test("folders, and pages for them", () => {
   const posts = [post("Money/Retire Early/_index.md", page("How To", 'url: "/retire-early/"\n')), post("Money/Retire Early/Save.md", page("Save", "date: 2021-01-02\n")),
     post("Life/Van/_index.md", page("The Van", 'url: "/van/"\n', "")), post("Life/Van/Bed.md", page("Bed")), post("Life/Walk.md", page("Walk", "date: 2021-01-01\n"))].sort(order);
-  assert.deepEqual(folders(posts).map(f => [f.path, f.title, f.url, Boolean(f.page)]), [["Life", "Life", "/life/", false], ["Life/Van", "The Van", "/van/", false],
-    ["Money", "Money", "/money/", false], ["Money/Retire Early", "How To", "/retire-early/", true]]);
+  assert.deepEqual([...libraryOf(posts).folders.values()].map(f => [f.path, f.name, f.url]).sort(), [["", "Home", "/"], ["Life/", "Life", "/life/"],
+    ["Life/Van/", "Van", "/van/"], ["Money/", "Money", "/money/"], ["Money/Retire Early/", "Retire Early", "/retire-early/"]]);
+  // The pane has the names of folders, and not the pages that are about them.
+  assert.equal(branch("Money/", posts), '<ul><li><details data-folder="Money/Retire Early/"><summary><a href="/retire-early/">Retire Early</a></summary></details></li></ul>');
+  assert.match(branch("Money/Retire Early/", posts), /^<ul><li><a href="\/money\/2021|^<ul><li><a href="[^"]*">Save<\/a><\/li><\/ul>$/);
+  const html = url => content(route(posts, url), posts);
+  assert.match(html("/van/"), /<h1>The Van<\/h1> <nav>in <a href="\/">Home<\/a> \/ <a href="\/life\/">Life<\/a><\/nav>/);
+  assert.match(html("/life/"), /<nav class="folders">.*<a href="\/van\/">Van<\/a><\/nav>/);
+  assert.match(html("/retire-early/"), /<h1>How To<\/h1>\n<p class="meta"><a href="\/">Home<\/a> \/ <a href="\/money\/">Money<\/a><\/p>/);
   const titles = url => route(posts, url).items.map(p => p.title);
   // Pages without a date are in their folder but not on the home page.
   assert.deepEqual([titles("/"), titles("/life/"), titles("/van/"), titles("/money/")], [["Save", "Walk"], ["Walk", "Bed"], ["Bed"], ["Save"]]);
   assert.equal(route(posts, "/retire-early/").type, "post");
   assert.equal(find(posts, "Retire Early").url, "/retire-early/");
+});
+
+test("bylines and previews", () => {
+  const posts = [post("Code/A.md", page("A", 'date: 2021-01-02\nauthor: "Someone Else"\n', "# A\n\n**Bold** [[B]] ![pic](x.png)\n- item\n")), post("Code/B.md", page("B", "date: 2021-01-01\n", "word ".repeat(200)))];
+  const html = content(route(posts, "/"), posts);
+  assert.match(html, /<p class="meta"><time datetime="2021-01-02">January 2, 2021<\/time> · <a href="\/code\/">Code<\/a> · Someone Else<\/p>/);
+  assert.ok(!/ min\b/.test(html) && !html.includes("Scott Louvau"));
+  assert.equal(preview(posts[0], posts), `<div class="snippet opening"><p><strong>Bold</strong> <a href="${posts[1].url}">B</a> pic</p>\n<ul>\n<li>item</li>\n</ul></div>`);
+  assert.match(preview(posts[1], posts), /^<div class="snippet opening"><p>(word ){79}word …<\/p><\/div>$/);
 });
 
 test("files used in raw HTML or without an extension", async t => {

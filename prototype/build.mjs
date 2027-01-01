@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { escape, markdown } from "./src/shared/markdown.js";
-import { body, content as mainOf, placeholder, title } from "./src/pages.js";
+import { body, branch, content as mainOf, placeholder, title } from "./src/pages.js";
 import * as site from "./src/site.js";
 import { unzip } from "./src/zip.js";
 
@@ -27,7 +27,7 @@ const links = (html, p) => [...html.matchAll(/<[a-z][^>]*>/gi)].flatMap(([tag]) 
 export function load(content) {
   return walk(content).filter(f => f.endsWith(".md")).map(name => {
     const source = fs.readFileSync(path.join(content, name), "utf8");
-    return { ...site.post(name, source), source };
+    return site.post(name, source);
   }).filter(site.published).sort(site.order);
 }
 
@@ -92,9 +92,9 @@ export function check(posts, exists) {
   const problems = [];
   for (const p of posts) {
     for (const [, name] of site.refs(p.body).matchAll(/\]\(ref:([^)#]*)/g)) {
-      if (!site.find(posts, decodeURI(name))) throw new Error(`${p.path} links to ${decodeURI(name)}, which does not exist`);
+      if (!site.libraryOf(posts).find(p, decodeURI(name))) throw new Error(`${p.path} links to ${decodeURI(name)}, which does not exist`);
     }
-    markdown(p.body, name => site.find(posts, name) ?? (problems.push(`${p.path}: no published note called ${name}`), null));
+    markdown(p.body, name => site.libraryOf(posts).find(p, name) ?? (problems.push(`${p.path}: no published note called ${name}`), null));
     const html = body(p, posts);
     for (const [, tag] of html.matchAll(/<([a-z][\w-]*)/gi)) if (!TAGS.has(tag.toLowerCase())) problems.push(`${p.path}: <${tag}> is not HTML. Write \\<${tag}\\> to show it.`);
     for (const url of links(html, p)) if (!exists(url)) problems.push(`${p.path}: nothing at ${url}`);
@@ -133,7 +133,7 @@ export function zip(files) {
 /** The address of every page. */
 export function addresses(posts) {
   const all = posts.filter(p => !p.list).map(p => p.url);
-  for (const base of ["/", ...site.folders(posts).filter(f => !f.page).map(f => f.url)]) {
+  for (const base of ["/", ...[...site.libraryOf(posts).folders.values()].filter(f => f.path).map(f => f.url)]) {
     for (let page = 1, found; (found = site.route(posts, page === 1 ? base : `${base}page/${page}/`)); page++) {
       if (found.type === "list") all.push(page === 1 ? base : `${base}page/${page}/`);
       if (!found.more) break;
@@ -144,7 +144,7 @@ export function addresses(posts) {
 
 // Listings need the whole blog, so start on it before the code asks.
 const preload = ['<link rel="preload" href="/blog.zip" as="fetch" crossorigin>',
-  ...["blog", "pages", "site", "zip", ...["app", "find", "markdown", "raw-search", "search", "snippet", "views", "words"].map(name => `shared/${name}`)]
+  ...["blog", "pages", "site", "zip", ...["app", "find", "library", "markdown", "pages", "preview", "raw-search", "search", "snippet", "views", "words"].map(name => `shared/${name}`)]
     .map(name => `<link rel="modulepreload" href="/app/${name}.js">`)].join("\n");
 const template = fs.readFileSync(path.join(src, "page.html"), "utf8");
 export function render(page, posts, url) {
@@ -158,7 +158,7 @@ export function render(page, posts, url) {
     image && `<meta property="og:image" content="${/^\//.test(image) ? site.ORIGIN + image : image}">`,
     post?.time && property("article:published_time", new Date(post.time).toISOString())] : ['<meta name="robots" content="noindex">'];
   const values = { title: escape(heading), description: quoted(description), meta: meta.filter(Boolean).join("\n"), type: page?.type ?? "list",
-    search: placeholder(page), main, preload: page?.type === "list" ? preload : "", year: new Date().getUTCFullYear() };
+    search: placeholder(page), tree: branch("", posts), main, preload: page?.type === "list" ? preload : "", year: new Date().getUTCFullYear() };
   return template.replace(/%(\w+)%\n?/g, (all, name) => name in values ? values[name] + (values[name] !== "" && all.endsWith("\n") ? "\n" : "") : all);
 }
 

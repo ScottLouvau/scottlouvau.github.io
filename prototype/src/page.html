@@ -15,8 +15,8 @@
 </head>
 <body class="%type%">
 <header>
+  <button id="folders" type="button" aria-label="Folders" title="Folders" aria-expanded="false" aria-controls="tree"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg></button>
   <a href="/">Relentless Optimizer</a>
-  <button id="theme" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <search><form action="/">
     <input type="search" name="q" autocomplete="off" aria-label="Search" placeholder="%search%">
     <div id="steps">
@@ -26,8 +26,9 @@
     </div>
     <button>Search all posts</button>
   </form></search>
-  <nav><a href="/about/">About</a> <a href="/code/">Code</a> <a href="/finance/">Finance</a> <a href="/gaming/">Gaming</a> <a href="/life/">Life</a> <a href="/retire-early/">Retire Early</a></nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
 </header>
+<nav id="tree" aria-label="Folders" hidden>%tree%</nav>
 <main>
 %main%
 </main>

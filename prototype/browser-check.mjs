@@ -94,6 +94,30 @@ try {
   await two.locator("[rel=next]").click();
   await ready(two);
 
+  // The folder pane starts closed. In one post it has the top level, and fetches the
+  // blog for the rest. Then it stays open and marks each page.
+  const three = await open(), marked = () => three.waitForFunction(() => document.querySelector("#tree [aria-current]")?.getAttribute("href") === location.pathname);
+  await three.goto(home + "/retire-early/");
+  assert.ok(!(await three.locator("#tree").isVisible()) && await three.locator("#tree a").count() === 5);
+  assert.ok(!(await fetched(three)));
+  await three.locator("#folders").click();
+  await marked();
+  assert.ok(await three.locator("#tree").getByText("How We Budget", { exact: true }).isVisible());
+  await three.locator("#tree").getByText("About", { exact: true }).click();
+  await three.waitForFunction(() => location.pathname === "/about/" && document.querySelector("h1").textContent === "About");
+  await marked();
+  await three.locator('#tree details[data-folder="Gaming/"] summary').click({ position: { x: 8, y: 12 } });
+  await three.locator("#tree").getByText("Return to SimTower").waitFor();
+  await three.reload();
+  await marked();
+  // On a phone it closes once a link is used.
+  await three.setViewportSize({ width: 390, height: 800 });
+  await three.locator("#tree").getByText("Finance", { exact: true }).click();
+  await three.waitForFunction(() => location.pathname === "/finance/" && document.querySelector("#tree").hidden);
+  assert.ok(await three.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await three.locator(".opening").first().click({ position: { x: 5, y: 5 } });
+  await three.waitForFunction(() => document.body.className === "post");
+
   // Themes last, and email works.
   const scheme = () => two.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const light = await scheme();
@@ -105,7 +129,7 @@ try {
 
   const plain = await open({ javaScriptEnabled: false });
   await plain.goto(home + long);
-  assert.ok(await plain.locator("main h1").isVisible() && !(await plain.locator("input").isVisible()));
+  assert.ok(await plain.locator("main h1").isVisible() && !(await plain.locator("input").isVisible()) && await plain.locator("#tree a").first().isVisible());
   await plain.locator("[rel=next]").click();
   assert.ok(await plain.locator("main h1").isVisible());
   assert.equal((await plain.goto(home + "/no-such-page/")).status(), 404);

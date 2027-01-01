@@ -1,10 +1,9 @@
 // The whole blog in memory, for searching it and following links at once.
-import { body, byline, content, title } from "./pages.js";
-import { escape } from "./shared/markdown.js";
+import { branch, content, entry, lines, preview, title } from "./pages.js";
 import { frequencyGroups, prepareQuery } from "./shared/raw-search.js";
 import { search } from "./shared/search.js";
 import { searchable, searchableNote } from "./shared/words.js";
-import { order, post, published, route, summary } from "./site.js";
+import { order, post, published, route } from "./site.js";
 import { unzip } from "./zip.js";
 
 /** Load the ZIP. Returns what shared/app.js needs from a site. */
@@ -25,9 +24,10 @@ export async function open() {
     route: url => route(posts, url.pathname),
     post: (page, at) => ({ html: content(page, posts), source: page.post.body, start: at ?? undefined }),
     list: page => ({ html: content(page, posts), items: page.all, from: page.from + page.items.length }),
-    previews: items => items.map(p => Object.assign(document.createElement("p"), { textContent: summary(p.body) })),
-    entry: (p, query) => `<h2><a href="${p.url}${query}">${escape(p.title)}</a></h2>\n${byline(p)}`,
-    render: (p, text) => body({ ...p, body: text }, posts),
+    previews: items => items.map(p => preview(p, posts)),
+    entry: (p, query, preview) => entry(p, posts, query, preview),
+    branch: path => branch(path, posts),
+    render: (p, text) => lines(p, posts, text),
     prepare: query => prepareQuery(query, stats),
     search(query) {
       const { hits, ms } = search(notes, query, stats);

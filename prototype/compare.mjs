@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { load } from "./build.mjs";
-import { minutes, route, summary } from "./src/site.js";
+import { route, summary } from "./src/site.js";
 
 const [content, hugo] = process.argv.slice(2), posts = load(content);
 const read = file => fs.readFileSync(path.join(hugo, file), "utf8");
@@ -30,7 +30,6 @@ for (let page = 1; ; page++) {
     const p = items[i];
     check(`${p.path} address`, p.url, decodeURIComponent(/href="?(?:https?:\/\/[^/]+)?([^"\s>]+)/.exec(html)[1]));
     check(`${p.path} title`, text(p.title), text(/<h2>[^]*?<\/h2>/.exec(html)[0]));
-    check(`${p.path} minutes`, minutes(p.body), +/(\d+) min/.exec(text(html))[1]);
     check(`${p.path} summary`, text(summary(p.body).replace(/&/g, "&amp;").replace(/</g, "&lt;")), text(/<p>[^]*$/.exec(html)[0]));
   });
 }
