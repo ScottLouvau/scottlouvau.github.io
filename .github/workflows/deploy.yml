@@ -1,0 +1,53 @@
+# Build the blog and hand it to Cloudflare Pages, which serves branches of this repository.
+#
+#   main     goes to the preview branch, to look at first
+#   release  goes to gh-pages, the live site
+#
+# A broken link, a missing file, or an address of the live site that is gone stops it.
+name: deploy
+
+on:
+  push:
+    branches: [main, release]
+  workflow_dispatch:
+
+# Only the last push to a branch matters.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    if: github.ref_name == 'main' || github.ref_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Build
+        run: npm run build
+
+      # The sitemap of the live site, as it was deployed.
+      - name: Check that no address is gone
+        run: |
+          git fetch --depth 1 origin gh-pages
+          git show FETCH_HEAD:sitemap.xml > "$RUNNER_TEMP/sitemap.xml"
+          npm run addresses "$RUNNER_TEMP/sitemap.xml"
+
+      - name: Deploy
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: ${{ github.ref_name == 'release' && 'gh-pages' || 'preview' }}
+          # Each preview replaces the last, so that they do not add up in the repository.
+          force_orphan: ${{ github.ref_name != 'release' }}

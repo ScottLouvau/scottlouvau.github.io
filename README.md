@@ -5,8 +5,6 @@ Hosted by [CloudFlare Pages](https://pages.cloudflare.com/).
 Written in [Markdown](https://daringfireball.net/projects/markdown/) in [Obsidian](https://obsidian.md/).
 Built by [phrase-search](https://github.com/ScottLouvau/phrase-search/tree/main/web-markdown-zip), which also has the search.
 
-**The live site is still the old Hugo build of the `release` branch.** Hugo cannot build `main` any more, so do not push `main` to `release` until the [GitHub Action](.github/workflows/gh-pages.yml) runs the new build.
-
 | | |
 | --- | --- |
 | [content](content) | Posts, in the folders that the site shows. Their images are in img/ and downloads in files/ |
@@ -31,6 +29,24 @@ npm run addresses  # after a build, check that no address of the live site is go
 ```
 
 [web-markdown-zip](https://github.com/ScottLouvau/phrase-search/blob/main/web-markdown-zip/README.md) says how front matter, addresses, folders and links work.
+
+## Publish
+
+A [GitHub Action](.github/workflows/deploy.yml) builds each push.
+
+| Push to | Goes to | Served at |
+| --- | --- | --- |
+| `main` | branch `preview` | preview.*project*.pages.dev |
+| `release` | branch `gh-pages` | https://relentlessoptimizer.com |
+
+```sh
+git push                        # a preview
+git push origin main:release    # the live site
+```
+
+It stops if a link or file is missing, or if an address of the live site is gone. For a post with a new title, `npm run addresses` says which `aliases:` to add. For one that was deleted, add a line to [static/_redirects](static/_redirects).
+
+To go back to an earlier version, use Rollback on a deployment in the Cloudflare dashboard, or push an older commit to `release`.
 
 ## Update phrase-search
 
