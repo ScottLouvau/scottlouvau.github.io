@@ -1,7 +1,6 @@
 ---
 title: "Kingdom Rush Analytics"
 date: 2022-01-01
-draft: true
 ---
 
 I've gone through several playthroughs of Kingdom Rush (and the sequels) and really enjoy the strategy of this particularly well designed tower defense game. However, I keep wanting to really **solve** Kingdom Rush, to figure out the truly optimal tower layouts for the different levels and the reasoning behind them.

@@ -9,7 +9,7 @@ I researched different tools (TinyPNG.com, TinyJPG.com, ImageMagick, PNGQuant), 
 
 For archive quality, run jpeg-recompress with the default settings. You also want to run it in parallel across multiple threads, and it's worth trimming unwanted metadata from your images. In my case, I want GPS locations and Date Taken, but none of the camera details (exposure time, ISO setting, camera model name). Metadata for my images was 60 KB per image. For my 70,000 images, that's 4 GB of data I don't want.
 
-I wrote a C# script to handle the threading; rather than publishing as an EXE, this makes it easy for others to alter the behavior and see what it's doing. To run it, install [dotnet-script](https://github.com/filipw/dotnet-script), download [my photo-optimizer zip](files/photo-optimizer.zip), open a command prompt, go to the photo-optimizer folder, and run:
+I wrote a C# script to handle the threading; rather than publishing as an EXE, this makes it easy for others to alter the behavior and see what it's doing. To run it, install [dotnet-script](https://github.com/filipw/dotnet-script), download [my photo-optimize zip](files/photo-optimize.zip), open a command prompt, go to the photo-optimizer folder, and run:
 
 ```
 dotnet-script main.csx "[InputRootPath]" "[OutputRootPath]"
