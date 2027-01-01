@@ -1,0 +1,149 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fff, #181818); --strong: light-dark(#1e1e1e, #d9d9d9); --text: light-dark(#3f3f3f, #bababa);
+  --quiet: light-dark(#6b6b6b, #9a9a9a); --line: light-dark(#e0e0e0, #4e4e4e); --link: light-dark(#2a7ae2, #79b8ff);
+  --code: light-dark(#f5f5f5, #232323); --head: light-dark(#f0f0f0, #323232); --stripe: light-dark(#f7f7f7, #222);
+  --backdrop: light-dark(#f5f5f5, #181818);
+  --match: light-dark(#ffe58a, #6b5714); --current: light-dark(#ffb347, #b8860b);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--page); color: var(--text);
+  font: 18px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; overflow-wrap: break-word; }
+.list { background: var(--backdrop); }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+
+/* Header and footer */
+header { z-index: 1; width: 100%; max-width: 1072px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; gap: 4px 12px; border-bottom: 1px solid var(--line); }
+header a { color: var(--strong); text-decoration: none; }
+header a:hover, h2 a:hover { text-decoration: underline; }
+header > a { font-size: 24px; white-space: nowrap; }
+#folders { margin-left: -4px; }
+/* The search box takes the space that is left. */
+search, form { flex: 1; min-width: 0; }
+form { display: flex; align-items: center; gap: 8px; margin: 0; }
+form button { flex: none; }
+header input { flex: 1; min-width: 0; width: 100%; padding: 8px 14px; font: inherit; font-size: 20px; line-height: 1.4; color: var(--strong); background: var(--page); border: 1px solid var(--line); border-radius: 8px; }
+output { font-size: 14px; color: var(--quiet); white-space: nowrap; }
+output:empty, .list form button, input:placeholder-shown ~ button { display: none; }
+/* Buttons for the last and next match, under the count. */
+#steps { flex: none; min-width: 60px; text-align: center; line-height: 1; }
+#steps:has(output:empty) { display: none; }
+#steps span { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+#steps button { flex: 1; max-width: 32px; padding: 0; line-height: 1; }
+#steps button:disabled { opacity: .4; cursor: default; }
+#steps svg { width: 18px; height: 18px; }
+/* Keep the box in reach while going through matches in a post. */
+.post header:has(output:not(:empty)) { position: sticky; top: 0; background: var(--page); }
+button { padding: 4px 10px; font: inherit; font-size: 14px; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+header > button { flex: none; padding: 4px; border: 0; line-height: 1; }
+#theme { margin-left: auto; }
+#theme svg { width: 20px; height: 20px; }
+footer { padding: 24px; text-align: center; font-size: 13px; color: var(--quiet); }
+footer p { margin: 0 0 8px; }
+footer a { color: inherit; margin: 0 4px; }
+footer p a { margin: 0; }
+@media (scripting: none) { search, header > button { display: none; } }
+
+/* Folders and notes, beside the page or above it if there is no room. */
+#tree { padding: 12px 16px 12px 12px; overflow: auto; font-size: 15px; line-height: 1.4; border-bottom: 1px solid var(--line); background: var(--page); }
+#tree:not([hidden]) { display: flex; flex-direction: column; }
+#tree > ul { flex: none; }
+#tree ul { margin: 0; padding: 0; list-style: none; }
+#tree ul ul { margin-left: 9px; padding-left: 9px; border-left: 1px solid var(--line); }
+#tree li a { display: block; padding: 3px 6px; color: var(--text); text-decoration: none; border-radius: 6px; }
+#tree li > a { padding-left: 18px; font-size: 14px; }
+#tree li a:hover { background: var(--head); }
+#tree [aria-current] { color: var(--strong); background: var(--head); }
+#tree summary { display: flex; align-items: center; cursor: pointer; }
+#tree summary::before { content: "›"; flex: none; width: 18px; text-align: center; color: var(--quiet); }
+#tree [open] > summary::before { rotate: 90deg; }
+#tree summary::-webkit-details-marker { display: none; }
+#tree summary a { flex: 1; }
+/* An open pane has the footer, as a list that grows keeps it out of reach. */
+#tree footer { margin-top: auto; padding: 24px 12px 8px; }
+#tree .error { margin: 0 0 0 18px; font-size: 14px; }
+/* Without scripts the pane cannot open, so show its first level as links. */
+@media (scripting: none) { #tree[hidden] { display: block; } #tree summary { list-style: none; } }
+@media (min-width: 900px) and (scripting: enabled) {
+  body { --tree: clamp(300px, 33vw, 400px); }
+  #tree { position: fixed; inset: 0 auto 0 0; width: var(--tree); border: 0; border-right: 1px solid var(--line); }
+  body:has(#tree:not([hidden])) { padding-left: var(--tree); }
+}
+@media (max-width: 899px) { #tree { max-height: 60vh; } }
+/* The search box gets its own line if the pane leaves too little room. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  body:has(#tree:not([hidden])) { header { flex-wrap: wrap; } search { order: 1; flex-basis: 100%; } }
+}
+
+/* Listings and search results */
+main { width: 100%; max-width: 768px; margin: 0 auto; padding: 24px; flex: 1; }
+h1, h2, h3, h4, h5, h6 { margin: 48px 0 12px; font-weight: 400; line-height: 1.2; color: var(--strong); }
+h1 { margin: 0 0 4px; font-size: 32px; }
+h2 { font-size: 28px; } h3 { font-size: 24px; }
+h4, h5, h6 { font-size: 20px; font-weight: 700; }
+.meta { margin: 0; font-size: 14px; color: var(--quiet); }
+.meta a { color: inherit; }
+/* A folder's name and the folders it is in, then those inside it. */
+.folder { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.folder h1 { margin: 0; }
+.folder nav, .folders, .folder a, .folders a, .folders button { font-size: 14px; color: var(--quiet); }
+.folders { margin-top: 4px; }
+.folders svg { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.folders button { padding: 0; border: 0; text-decoration: underline 1px; text-underline-offset: 3px; }
+.list main > * { padding: 0 24px; }
+.list article { padding: 24px; }
+.list article > h2 { margin: 0; font-size: 24px; }
+.list article > h2 a { color: var(--strong); text-decoration: none; }
+.list article > h2 a:hover { text-decoration: underline; }
+.weak { opacity: .65; }
+.snippet { margin: 10px 0; padding: 0 14px; border-left: 3px solid var(--line); font-size: 15px; }
+.snippet > * { margin: 4px 0; font-size: inherit; }
+.snippet blockquote > * { margin: 0; }
+.snippet :is(h1, h2, h3, h4, h5, h6) { font-weight: 600; }
+.snippet thead { display: none; }
+.snippet:empty::before { content: "…"; }
+.snippet { min-height: 27px; }
+/* This header is from the note, not one added for a single row. */
+.opening thead { display: table-header-group; }
+.snippet { cursor: pointer; }
+.snippet:hover { border-left-color: var(--link); }
+.snippet input { pointer-events: none; }
+.error { color: light-dark(#b3261e, #f2b8b5); }
+::highlight(match) { background-color: var(--match); }
+::highlight(current) { background-color: var(--current); }
+.pager { display: flex; gap: 24px; margin-top: 48px; }
+.pager a { flex: 0 1 50%; padding: 8px 14px; color: var(--strong); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; line-height: 1.5; }
+.pager a:hover { background: var(--code); }
+.pager [rel=next] { margin-left: auto; text-align: right; }
+.pager small { display: block; font-size: 13px; color: var(--quiet); }
+.missing { margin: 20vh 0; font-size: 160px; font-weight: 700; text-align: center; }
+
+/* What Markdown makes */
+.post .meta { margin-bottom: 20px; }
+p, ul, ol { margin: 0 0 20px; }
+p:has(+ ul) { margin-bottom: 0; }
+ul, ol { padding-left: 24px; }
+li > :is(ul, ol), li > p { margin: 0; }
+/* A box takes the place of the bullet. */
+li:has(> input[type=checkbox]) { position: relative; list-style: none; }
+li > input[type=checkbox] { position: absolute; left: calc(-.9em - 8px); top: .4em; width: .9em; height: .9em; margin: 0; padding: 0; font-size: inherit; }
+img, video { max-width: 100%; height: auto; }
+article p > img { display: block; margin: 0 auto; border: 1px solid var(--line); }
+code { padding: 3px 5px; font: .78em/1.5 Menlo, Monaco, "Courier New", monospace; background: var(--code); border-radius: 2px; }
+pre { margin: 10px 0 20px; padding: 10px; overflow-x: auto; line-height: 1.5; color: var(--strong); background: var(--code); border-radius: 8px; }
+pre code { padding: 0; background: none; }
+blockquote { margin: 20px 0; padding: 0 14px; border-left: 3px solid var(--strong); }
+hr { margin: 30px 0; border: 0; border-top: 2px solid var(--line); }
+table { display: block; width: fit-content; max-width: 100%; margin: 0 0 32px; overflow-x: auto; border-collapse: collapse; }
+th, td { min-width: 80px; padding: 10px 15px; line-height: 1.5; text-align: left; border: 1px solid var(--line); }
+th { font-size: 14px; color: var(--strong); background: var(--head); }
+tbody tr:nth-child(even) { background: var(--stripe); }
+
+@media (max-width: 720px) {
+  body { font-size: 16px; }
+  header { flex-wrap: wrap; padding: 8px 14px; } search { order: 1; flex-basis: 100%; }
+  main { padding: 14px; } .list main > * { padding: 0; } .list article { padding: 14px 0; }
+  h1 { font-size: 28px; } h2 { font-size: 24px; } h3 { font-size: 21px; } h4, h5, h6 { font-size: 18px; }
+  th, td { min-width: 50px; padding: 6px 10px; font-size: 14px; }
+}

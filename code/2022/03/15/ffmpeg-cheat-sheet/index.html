@@ -1,29 +1,139 @@
-<!doctype html><html lang=en dir=auto><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,shrink-to-fit=no"><meta name=robots content="index, follow"><title>FFMPEG Cheat Sheet | Relentless Optimizer</title><meta name=keywords content><meta name=description content="I&rsquo;ve been using FFMPEG to transcode gaming videos often lately, and I find the reference documentation confusing.
-Cheat Sheet
-Transcode for Blog
-Transcode to H.264 quality 24 and mono 96 kbps AAC audio."><meta name=author content="Scott Louvau"><link rel=canonical href=https://relentlessoptimizer.com/code/2022/03/15/ffmpeg-cheat-sheet/><link href=/assets/css/stylesheet.min.77ae7c6d1cd272fa70c88450164296c67da40c680ba0a13da7d34c1e949f7931.css integrity="sha256-d658bRzScvpwyIRQFkKWxn2kDGgLoKE9p9NMHpSfeTE=" rel="preload stylesheet" as=style><link rel=icon href=https://relentlessoptimizer.com/favicon.svg type=image/svg+xml><link rel=icon href=https://relentlessoptimizer.com/favicon-128x128.png sizes=128x128><link rel=icon href=https://relentlessoptimizer.com/favicon-32x32.png sizes=32x32><link rel=icon href=https://relentlessoptimizer.com/favicon.ico sizes=16x16><meta name=generator content="Hugo 0.155.3"><link rel=alternate hreflang=en href=https://relentlessoptimizer.com/code/2022/03/15/ffmpeg-cheat-sheet/><meta property="og:title" content="FFMPEG Cheat Sheet"><meta property="og:description" content="I&rsquo;ve been using FFMPEG to transcode gaming videos often lately, and I find the reference documentation confusing.
-Cheat Sheet
-Transcode for Blog
-Transcode to H.264 quality 24 and mono 96 kbps AAC audio."><meta property="og:type" content="article"><meta property="og:url" content="https://relentlessoptimizer.com/code/2022/03/15/ffmpeg-cheat-sheet/"><meta property="article:section" content="code"><meta property="article:published_time" content="2022-03-15T00:00:00+00:00"><meta property="article:modified_time" content="2022-03-15T00:00:00+00:00"></head><body id=top><script>localStorage.getItem("pref-theme")==="dark"?document.body.classList.add("dark"):localStorage.getItem("pref-theme")==="light"?document.body.classList.remove("dark"):window.matchMedia("(prefers-color-scheme: dark)").matches&&document.body.classList.add("dark")</script><header class=header><div class=logo><a href=/ accesskey=h title="Relentless Optimizer (Alt + H)">Relentless Optimizer</a>
-<span class=logo-switches><button id=theme-toggle accesskey=t title="(Alt + T)">
-<svg id="moon"><use xlink:href="/assets/icons.svg#moon"/></svg>
-<svg id="sun"><use xlink:href="/assets/icons.svg#sun"/></svg></button></span></div><nav class=site-nav><input type=checkbox id=nav-trigger class=nav-trigger>
-<label for=nav-trigger><span class=menu-icon><svg><use xlink:href="/assets/icons.svg#menu"/></svg></span></label><div class=trigger><a class=page-link href=/about title=About>About</a>
-<a class=page-link href=/code/ title=Code>Code</a>
-<a class=page-link href=/finance/ title=Finance>Finance</a>
-<a class=page-link href=/gaming/ title=Gaming>Gaming</a>
-<a class=page-link href=/life/ title=Life>Life</a>
-<a class=page-link href=/retire-early title="Retire Early">Retire Early</a></div></nav></header><main class=main><article class=post-single><header class=post-header><div class=breadcrumbs><a href=/>Home</a>&nbsp;»&nbsp;<a href=/code/>Code</a></div><h1 class=post-title>FFMPEG Cheat Sheet</h1><div class=post-meta>March 15, 2022 · 3 min · Scott Louvau</div></header><div class=post-content><p>I&rsquo;ve been using FFMPEG to transcode gaming videos often lately, and I find the <a href=https://ffmpeg.org/ffmpeg-all.html>reference documentation</a> confusing.</p><h2 id=cheat-sheet>Cheat Sheet<a hidden class=anchor aria-hidden=true href=#cheat-sheet>#</a></h2><h4 id=transcode-for-blog>Transcode for Blog<a hidden class=anchor aria-hidden=true href=#transcode-for-blog>#</a></h4><p>Transcode to H.264 quality 24 and mono 96 kbps AAC audio.</p><div class=highlight><pre tabindex=0 class=chroma><code class=language-fallback data-lang=fallback><span class=line><span class=cl>%ffmpeg% -i &#34;%in%&#34; -y -c:a aac -b:a 96k -ac 1 -c:v libx264 -crf 24 &#34;%out%&#34;
-</span></span></code></pre></div><h4 id=extract-audio-as-128-kbps-mp3>Extract Audio as 128 kbps MP3<a hidden class=anchor aria-hidden=true href=#extract-audio-as-128-kbps-mp3>#</a></h4><div class=highlight><pre tabindex=0 class=chroma><code class=language-fallback data-lang=fallback><span class=line><span class=cl>%ffmpeg% -ss %startTime% -i &#34;%in%&#34; -t %duration% -b:a 128k -y -vn &#34;%out%.mp3&#34;
-</span></span></code></pre></div><h4 id=extract-video-frames-to-png>Extract Video Frames to PNG<a hidden class=anchor aria-hidden=true href=#extract-video-frames-to-png>#</a></h4><div class=highlight><pre tabindex=0 class=chroma><code class=language-fallback data-lang=fallback><span class=line><span class=cl>%ffmpeg% -ss %startTime% -i &#34;%in%&#34; -t %duration% -vf &#34;fps=%fps%&#34; -vsync vfr -f image2 -y &#34;%outDir%\F%%03d.png&#34;
-</span></span></code></pre></div><h4 id=encode-at-2x-speed>Encode at 2x Speed<a hidden class=anchor aria-hidden=true href=#encode-at-2x-speed>#</a></h4><div class=highlight><pre tabindex=0 class=chroma><code class=language-fallback data-lang=fallback><span class=line><span class=cl>%ffmpeg% -i &#34;%in%&#34; -y -filter_complex &#34;[0:v]setpts=0.5*PTS[v];[0:a]atempo=2.0[a]&#34; -map &#34;[v]&#34; -map &#34;[a]&#34; &#34;%out%&#34;
-</span></span></code></pre></div><h4 id=extremely-tiny-720p-q30-no-audio-2x-speed-05-fps>Extremely Tiny (720p, Q30, no audio, 2x speed, 0.5 fps)<a hidden class=anchor aria-hidden=true href=#extremely-tiny-720p-q30-no-audio-2x-speed-05-fps>#</a></h4><div class=highlight><pre tabindex=0 class=chroma><code class=language-fallback data-lang=fallback><span class=line><span class=cl>%ffmpeg% -i &#34;%in%&#34; -y -an -preset veryfast -crf 30 -filter_complex &#34;[0:v]setpts=0.5*PTS[v]&#34; -map &#34;[v]&#34; -r 1/2 -s 1280x720 &#34;%out%&#34;
-</span></span></code></pre></div><h4 id=add-time-overlay>Add Time Overlay<a hidden class=anchor aria-hidden=true href=#add-time-overlay>#</a></h4><p>Encode with the elapsed time shown as 24pt white Arial in mm:ss.ff format in a black box at the top right.</p><div class=highlight><pre tabindex=0 class=chroma><code class=language-fallback data-lang=fallback><span class=line><span class=cl>%ffmpeg% -i &#34;%in%&#34; -filter_complex &#34;drawtext=x=(w-text_w-5): y=5: fontfile=arial.ttf: fontcolor=white: fontsize=24: text=&#39;%%{pts\:gmtime\:0\:%%M\\\:%%S}.%%{eif\:100*t-100*trunc(t)\:d\:2}&#39;: box=1: boxcolor=black@0.90: boxborderw=5&#34; -c:a copy -c:v libx264 -crf 24 -y &#34;%out%&#34;
-</span></span></code></pre></div><p>You can write expressions for X and Y and refer to the measured text and overall video width and height (w-text_w-5).</p><p>Use <code>%{pts\:gmtime\:0\:%M\\\:%S}</code> to show elapsed time (pts) using the gmtime formatting with &ldquo;mm:ss&rdquo; format.</p><p>Use <code>%{eif\:100*t-100*trunc(t)\d:\:2}</code> to show elapsed time (t) as an integer (eif) with just hundredths of a second, padded to two digits.</p><h2 id=argument-quick-reference>Argument Quick Reference<a hidden class=anchor aria-hidden=true href=#argument-quick-reference>#</a></h2><table><thead><tr><th>Argument</th><th>Explanation</th></tr></thead><tbody><tr><td>-i [filePath]</td><td>Input File Path</td></tr><tr><td>[outFilePath]</td><td>Output File Path (last argument)</td></tr><tr><td>-ss 00:01:30.5</td><td>Start Time [put <strong>before -i</strong>]</td></tr><tr><td>-t 00:30:00</td><td>Duration to Transcode [hh:mm:ss.ffff]</td></tr><tr><td>-y</td><td>Overwrite output if already present</td></tr><tr><td>-c:a copy</td><td>Audio: Copy to output as-is</td></tr><tr><td>-c:a aac</td><td>Audio: Encode as AAC (or: mp3, opus)</td></tr><tr><td>-b:a 96k</td><td>Audio: Encode at 96 kbps</td></tr><tr><td>-ac 1</td><td>Audio: Downmix to one channel (mono)</td></tr><tr><td>-an</td><td>Audio: Remove audio entirely</td></tr><tr><td>-c:v libx264</td><td>Video: Encode as H.264</td></tr><tr><td>-crf 24</td><td>Video: Quality to 24 (lower is better)</td></tr><tr><td>-s 1280x720</td><td>Video: Scale to 1280x720</td></tr><tr><td>-r 5</td><td>Video: Framerate to 5 fps. (&lsquo;1/5&rsquo; for 0.2 fps)</td></tr><tr><td>-vn</td><td>Video: Remove video entirely</td></tr></tbody></table><h2 id=codecs-and-quality>Codecs and Quality<a hidden class=anchor aria-hidden=true href=#codecs-and-quality>#</a></h2><p>Experiments on a nine minute 1080p recording of Kingdom Rush using Xbox Game Bar, which was originally <strong>500 MB</strong>.
-Every 128 kbps (for video plus audio) is 960 KB per minute.</p><table><thead><tr><th>Video Q (h.264)</th><th>Perception</th><th>Video kbps</th><th>Out Size</th></tr></thead><tbody><tr><td>22</td><td>Excellent</td><td>1,135</td><td>75 MB</td></tr><tr><td>24</td><td>Great</td><td>820</td><td>54 MB</td></tr><tr><td>27</td><td>Good</td><td>600</td><td>40 MB</td></tr><tr><td>30</td><td>OK</td><td>450</td><td>30 MB</td></tr><tr><td>32</td><td>Bad</td><td>350</td><td>23 MB</td></tr></tbody></table><table><thead><tr><th>Audio kbps</th><th>Codec</th><th>Perception</th><th>Out Size</th></tr></thead><tbody><tr><td>128 (stereo)</td><td>AAC</td><td>Excellent</td><td>8.4 MB</td></tr><tr><td>96 (mono)</td><td>AAC</td><td>Excellent</td><td>6.3 MB</td></tr><tr><td>64 (mono)</td><td>AAC</td><td>Fine</td><td>4.2 MB</td></tr><tr><td>48 (mono)</td><td>AAC</td><td>Bad</td><td>3.2 MB</td></tr><tr><td>96 (stereo)</td><td>Opus</td><td>Excellent</td><td>6.3 MB</td></tr><tr><td>64 (stereo)</td><td>Opus</td><td>Great</td><td>4.2 MB</td></tr><tr><td>48 (stereo)</td><td>Opus</td><td>Fine (detectable)</td><td>3.2 MB</td></tr><tr><td>32 (stereo)</td><td>Opus</td><td>Stereo &lsquo;Full Band&rsquo; lower limit</td><td>2.1 MB</td></tr><tr><td>24 (mono)</td><td>Opus</td><td>Speech ok, music weird</td><td>1.6 MB</td></tr><tr><td>192 (stereo)</td><td>MP3</td><td>Excellent</td><td>12.6 MB</td></tr><tr><td>128 (stereo)</td><td>MP3</td><td>Fine</td><td>8.4 MB</td></tr><tr><td>96 (mono)</td><td>MP3</td><td>Fine</td><td>6.3 MB</td></tr></tbody></table><p>MP3 is fine down to 128 kbps stereo, 96 kbps mono. AAC is fine down to 96 kbps stereo, 64 kbps mono. Opus is fine down to 64 kbps stereo, ~48 kbps mono, ~24 kbps mono speech only. Quality seems to drop quickly below those thresholds. Opus isn&rsquo;t supported everywhere, but AAC is.</p><p><a href=https://support.spotify.com/us/article/audio-quality/>Spotify</a> defaults are 128 kbps AAC (Web) or 96 kbps (Mobile, &ldquo;Normal&rdquo; quality).</p><p>At lower video quality (Q30), 1080p is 450 kbps and 720p is 260 kbps. At those rates, 128 kbps audio becomes big, so encoding to 96 kbps or 64 kbps mono is important to file size.</p></div><footer class=post-footer><nav class=paginav><a class=prev href=/gaming/2022/02/16/optimizing-kingdom-rush/><span class=title>« Previous Post</span><br><span>Optimizing Kingdom Rush</span>
-</a><a class=next href=/life/2022/05/04/m1-macbooks-charge-from-anything/><span class=title>Next Post »</span><br><span>M1 MacBooks charge from anything!</span></a></nav></footer></article></main><footer class=footer><span>&copy; 2026 <a href=/>Relentless Optimizer</a>, all code <a href=/LICENSE.txt>MIT License</a></span>
-<span>&#183;</span>
-<span>Incessantly optimizing code, games, and finances.</span><div class=social-icons><a class=social-rss href=index.xml target=_blank title=Rss><svg><use xlink:href="/assets/icons.svg#rss"/></svg>
-</a><a class=social-email href=obfuscated target=_blank title=Email><svg><use xlink:href="/assets/icons.svg#email"/></svg>
-</a><a class=social-github href=https://github.com/ScottLouvau target=_blank title=Github><svg><use xlink:href="/assets/icons.svg#github"/></svg>
-</a><a class=social-linkedin href=https://linkedin.com/in/scott-louvau-97846531 target=_blank title="Linked in"><svg><use xlink:href="/assets/icons.svg#linkedin"/></svg></a></div></footer><script>document.getElementById("theme-toggle").addEventListener("click",()=>{document.body.className.includes("dark")?(document.body.classList.remove("dark"),localStorage.setItem("pref-theme","light")):(document.body.classList.add("dark"),localStorage.setItem("pref-theme","dark"))})</script><script>var mail=["mail","to:","scottlo","@","out","look","."];document.querySelectorAll(".social-email").forEach(e=>e.href=mail.join("")+"com")</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FFMPEG Cheat Sheet | Relentless Optimizer</title>
+<meta name="description" content="I've been using FFMPEG to transcode gaming videos often lately, and I find the reference documentation confusing. Cheat Sheet Transcode for Blog Transcode to H.264 quality 24 and mono 96 kbps AAC audio.">
+<link rel="canonical" href="https://relentlessoptimizer.com/code/2022/03/15/ffmpeg-cheat-sheet/">
+<meta property="og:title" content="FFMPEG Cheat Sheet">
+<meta property="og:description" content="I've been using FFMPEG to transcode gaming videos often lately, and I find the reference documentation confusing. Cheat Sheet Transcode for Blog Transcode to H.264 quality 24 and mono 96 kbps AAC audio.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://relentlessoptimizer.com/code/2022/03/15/ffmpeg-cheat-sheet/">
+<meta property="og:site_name" content="Relentless Optimizer">
+<meta property="article:published_time" content="2022-03-15T00:00:00.000Z">
+<link rel="alternate" type="application/rss+xml" title="Relentless Optimizer" href="/index.xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16">
+<link rel="stylesheet" href="/app/shared/style.css">
+<script src="/app/shared/theme.js"></script>
+<script type="module" src="/app/app.js"></script>
+</head>
+<body class="post">
+<header>
+  <button id="folders" type="button" aria-label="Folders" title="Folders" aria-expanded="false" aria-controls="tree"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg></button>
+  <a href="/">Relentless Optimizer</a>
+  <search><form action="/">
+    <input type="search" name="q" autocomplete="off" aria-label="Search" placeholder="Search this post">
+    <div id="steps">
+      <output></output>
+      <span><button id="previous" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next match" title="Next match (Enter)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></span>
+    </div>
+    <button>Search all posts</button>
+  </form></search>
+  <button id="theme" type="button" aria-label="Switch between light and dark" title="Switch between light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+</header>
+<nav id="tree" aria-label="Folders" hidden><ul><li><details data-folder="Code/"><summary><a href="/code/">Code</a></summary></details></li><li><details data-folder="Finance/"><summary><a href="/finance/">Finance</a></summary></details></li><li><details data-folder="Gaming/"><summary><a href="/gaming/">Gaming</a></summary></details></li><li><details data-folder="Life/"><summary><a href="/life/">Life</a></summary></details></li><li><a href="/about/">About</a></li></ul></nav>
+<main>
+<article>
+<h1>FFMPEG Cheat Sheet</h1>
+<p class="meta"><time datetime="2022-03-15">March 15, 2022</time> · <a href="/">Home</a> / <a href="/code/">Code</a></p>
+<p>I've been using FFMPEG to transcode gaming videos often lately, and I find the <a href="https://ffmpeg.org/ffmpeg-all.html">reference documentation</a> confusing.</p>
+<h2 id="cheat-sheet">Cheat Sheet</h2>
+<h4 id="transcode-for-blog">Transcode for Blog</h4>
+<p>Transcode to H.264 quality 24 and mono 96 kbps AAC audio.</p>
+<pre><code>%ffmpeg% -i "%in%" -y -c:a aac -b:a 96k -ac 1 -c:v libx264 -crf 24 "%out%"
+</code></pre>
+<h4 id="extract-audio-as-128-kbps-mp3">Extract Audio as 128 kbps MP3</h4>
+<pre><code>%ffmpeg% -ss %startTime% -i "%in%" -t %duration% -b:a 128k -y -vn "%out%.mp3"
+</code></pre>
+<h4 id="extract-video-frames-to-png">Extract Video Frames to PNG</h4>
+<pre><code>%ffmpeg% -ss %startTime% -i "%in%" -t %duration% -vf "fps=%fps%" -vsync vfr -f image2 -y "%outDir%\F%%03d.png"
+</code></pre>
+<h4 id="encode-at-2x-speed">Encode at 2x Speed</h4>
+<pre><code>%ffmpeg% -i "%in%" -y -filter_complex "[0:v]setpts=0.5*PTS[v];[0:a]atempo=2.0[a]" -map "[v]" -map "[a]" "%out%"
+</code></pre>
+<h4 id="extremely-tiny-720p-q30-no-audio-2x-speed-05-fps">Extremely Tiny (720p, Q30, no audio, 2x speed, 0.5 fps)</h4>
+<pre><code>%ffmpeg% -i "%in%" -y -an -preset veryfast -crf 30 -filter_complex "[0:v]setpts=0.5*PTS[v]" -map "[v]" -r 1/2 -s 1280x720 "%out%"
+</code></pre>
+<h4 id="add-time-overlay">Add Time Overlay</h4>
+<p>Encode with the elapsed time shown as 24pt white Arial in mm:ss.ff format in a black box at the top right.</p>
+<pre><code>%ffmpeg% -i "%in%" -filter_complex "drawtext=x=(w-text_w-5): y=5: fontfile=arial.ttf: fontcolor=white: fontsize=24: text='%%{pts\:gmtime\:0\:%%M\\\:%%S}.%%{eif\:100*t-100*trunc(t)\:d\:2}': box=1: boxcolor=black@0.90: boxborderw=5" -c:a copy -c:v libx264 -crf 24 -y "%out%"
+</code></pre>
+<p>You can write expressions for X and Y and refer to the measured text and overall video width and height (w-text_w-5).</p>
+<p>Use <code>%{pts\:gmtime\:0\:%M\\\:%S}</code> to show elapsed time (pts) using the gmtime formatting with "mm:ss" format.</p>
+<p>Use <code>%{eif\:100*t-100*trunc(t)\d:\:2}</code> to show elapsed time (t) as an integer (eif) with just hundredths of a second, padded to two digits.</p>
+<h2 id="argument-quick-reference">Argument Quick Reference</h2>
+<table>
+<thead>
+<tr><th>Argument</th><th>Explanation</th></tr>
+</thead>
+<tbody>
+<tr><td>-i [filePath]</td><td>Input File Path</td></tr>
+<tr><td>[outFilePath]</td><td>Output File Path (last argument)</td></tr>
+<tr><td>-ss 00:01:30.5</td><td>Start Time [put <strong>before -i</strong>]</td></tr>
+<tr><td>-t 00:30:00</td><td>Duration to Transcode [hh:mm:ss.ffff]</td></tr>
+<tr><td>-y</td><td>Overwrite output if already present</td></tr>
+<tr><td>-c:a copy</td><td>Audio: Copy to output as-is</td></tr>
+<tr><td>-c:a aac</td><td>Audio: Encode as AAC (or: mp3, opus)</td></tr>
+<tr><td>-b:a 96k</td><td>Audio: Encode at 96 kbps</td></tr>
+<tr><td>-ac 1</td><td>Audio: Downmix to one channel (mono)</td></tr>
+<tr><td>-an</td><td>Audio: Remove audio entirely</td></tr>
+<tr><td>-c:v libx264</td><td>Video: Encode as H.264</td></tr>
+<tr><td>-crf 24</td><td>Video: Quality to 24 (lower is better)</td></tr>
+<tr><td>-s 1280x720</td><td>Video: Scale to 1280x720</td></tr>
+<tr><td>-r 5</td><td>Video: Framerate to 5 fps. ('1/5' for 0.2 fps)</td></tr>
+<tr><td>-vn</td><td>Video: Remove video entirely</td></tr>
+</tbody>
+</table>
+<h2 id="codecs-and-quality">Codecs and Quality</h2>
+<p>Experiments on a nine minute 1080p recording of Kingdom Rush using Xbox Game Bar, which was originally <strong>500 MB</strong>.<br>
+Every 128 kbps (for video plus audio) is 960 KB per minute.</p>
+<table>
+<thead>
+<tr><th>Video Q (h.264)</th><th>Perception</th><th>Video kbps</th><th>Out Size</th></tr>
+</thead>
+<tbody>
+<tr><td>22</td><td>Excellent</td><td>1,135</td><td>75 MB</td></tr>
+<tr><td>24</td><td>Great</td><td>820</td><td>54 MB</td></tr>
+<tr><td>27</td><td>Good</td><td>600</td><td>40 MB</td></tr>
+<tr><td>30</td><td>OK</td><td>450</td><td>30 MB</td></tr>
+<tr><td>32</td><td>Bad</td><td>350</td><td>23 MB</td></tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr><th>Audio kbps</th><th>Codec</th><th>Perception</th><th>Out Size</th></tr>
+</thead>
+<tbody>
+<tr><td>128 (stereo)</td><td>AAC</td><td>Excellent</td><td>8.4 MB</td></tr>
+<tr><td>96 (mono)</td><td>AAC</td><td>Excellent</td><td>6.3 MB</td></tr>
+<tr><td>64 (mono)</td><td>AAC</td><td>Fine</td><td>4.2 MB</td></tr>
+<tr><td>48 (mono)</td><td>AAC</td><td>Bad</td><td>3.2 MB</td></tr>
+<tr><td>96 (stereo)</td><td>Opus</td><td>Excellent</td><td>6.3 MB</td></tr>
+<tr><td>64 (stereo)</td><td>Opus</td><td>Great</td><td>4.2 MB</td></tr>
+<tr><td>48 (stereo)</td><td>Opus</td><td>Fine (detectable)</td><td>3.2 MB</td></tr>
+<tr><td>32 (stereo)</td><td>Opus</td><td>Stereo 'Full Band' lower limit</td><td>2.1 MB</td></tr>
+<tr><td>24 (mono)</td><td>Opus</td><td>Speech ok, music weird</td><td>1.6 MB</td></tr>
+<tr><td>192 (stereo)</td><td>MP3</td><td>Excellent</td><td>12.6 MB</td></tr>
+<tr><td>128 (stereo)</td><td>MP3</td><td>Fine</td><td>8.4 MB</td></tr>
+<tr><td>96 (mono)</td><td>MP3</td><td>Fine</td><td>6.3 MB</td></tr>
+</tbody>
+</table>
+<p>MP3 is fine down to 128 kbps stereo, 96 kbps mono. AAC is fine down to 96 kbps stereo, 64 kbps mono. Opus is fine down to 64 kbps stereo, ~48 kbps mono, ~24 kbps mono speech only. Quality seems to drop quickly below those thresholds. Opus isn't supported everywhere, but AAC is.</p>
+<p><a href="https://support.spotify.com/us/article/audio-quality/">Spotify</a> defaults are 128 kbps AAC (Web) or 96 kbps (Mobile, "Normal" quality).</p>
+<p>At lower video quality (Q30), 1080p is 450 kbps and 720p is 260 kbps. At those rates, 128 kbps audio becomes big, so encoding to 96 kbps or 64 kbps mono is important to file size.</p>
+</article>
+<nav class="pager"><a rel="prev" href="/gaming/2022/02/16/optimizing-kingdom-rush/"><small>« Previous post</small> Optimizing Kingdom Rush</a><a rel="next" href="/life/2022/05/04/m1-macbooks-charge-from-anything/"><small>Next post »</small> M1 MacBooks charge from anything!</a></nav>
+</main>
+<footer>
+<p>© 2027 <a href="/">Relentless Optimizer</a>, all code <a href="/LICENSE.txt">MIT License</a> · Incessantly optimizing code, games, and finances.</p>
+<a id="email" href="/about/" aria-label="Email" title="Email"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></a>
+<a href="https://github.com/ScottLouvau" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+<a href="/index.xml" aria-label="RSS" title="RSS"><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a>
+<!-- The address is kept out of the HTML, where scrapers look. -->
+<script>document.querySelector("#email").href = ["mail", "to:", "scottlo", "@", "out", "look", ".", "com"].join("");</script>
+</footer>
+</body>
+</html>
